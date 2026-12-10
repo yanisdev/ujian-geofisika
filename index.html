@@ -48,6 +48,10 @@ a.link:hover{text-decoration:underline}
 .formKartu .judulK{font-size:17px;font-weight:800;margin-bottom:12px}
 .formKartu input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;margin-bottom:10px;background:#fff}
 .formKartu input[type=text]:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(29,111,224,.14)}
+.aturanRingkas{background:var(--biru-50);border:1px solid var(--biru-muda);border-radius:8px;padding:9px 12px;margin:0 0 8px}
+.aturanRingkas .ja{font-size:12.5px;font-weight:700;color:var(--biru-tua)}
+.aturanRingkas ul{list-style:none;margin:5px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12.3px;line-height:1.35;color:var(--ink)}
+.aturanRingkas li{display:flex;gap:6px;align-items:flex-start}
 .cek{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:13px;color:var(--muted);cursor:pointer;line-height:1.4}
 .cek input{margin-top:1px;width:16px;height:16px;flex:none;accent-color:var(--biru)}
 #btnMulai{margin-top:auto}
@@ -149,11 +153,32 @@ body.ujian #watermark{display:block}
 }
 @media (max-height:720px) and (max-width:860px){
   .merek .tag{display:none}
+  .masukIsi{gap:8px;padding-top:8px}
+  .merek .logo{font-size:24px}
+  .merek .logo svg{width:28px;height:28px}
+  .kamKartu{padding:8px}
+  .kamLayar{flex-basis:40%}
+  .kamSisi .muted{display:none}
+  .formKartu{padding:12px}
+  .formKartu input[type=text]{padding:9px 12px;margin-bottom:6px}
+  .aturanRingkas{padding:7px 10px;margin-bottom:4px}
+  .aturanRingkas ul{font-size:11.8px;gap:2px 8px}
+  .cek{margin:4px 0;font-size:12.5px}
+  .garis{margin:8px 0 6px}
+  .masukKaki{padding:2px 16px 6px}
 }
 @media (min-width:861px) and (max-height:700px){
   .merek .tag{display:none}
-  .masukIsi{gap:14px}
-  .kamLayar{min-height:170px}
+  .masukIsi{gap:12px;padding-top:12px}
+  .merek .logo{font-size:30px}
+  .merek .logo svg{width:34px;height:34px}
+  .formKartu,.kamKartu{padding:14px}
+  .formKartu .judulK{margin-bottom:8px}
+  .formKartu input[type=text]{padding:10px 12px;margin-bottom:8px}
+  .cek{margin:4px 0}
+  .garis{margin:10px 0 8px}
+  .kamLayar{min-height:150px}
+  .masukKaki{padding:4px 16px 8px}
 }
 @media print{body{display:none!important}}
 </style>
@@ -221,13 +246,24 @@ body.ujian #watermark{display:block}
         <div class="judulK">Masuk ujian</div>
         <input id="inNim" type="text" inputmode="numeric" autocomplete="off" placeholder="NIM" aria-label="NIM">
         <input id="inToken" type="text" autocomplete="off" autocapitalize="characters" placeholder="Token ujian" aria-label="Token ujian">
+        <div class="aturanRingkas">
+          <div class="ja">Aturan ujian</div>
+          <ul>
+            <li><span>🖥️</span><span>Wajib mode layar penuh</span></li>
+            <li><span>🔀</span><span>Dilarang pindah tab/aplikasi</span></li>
+            <li><span>📋</span><span>Copy, paste, klik kanan diblokir</span></li>
+            <li><span>📸</span><span>Screenshot terdeteksi & dicatat</span></li>
+            <li><span>📷</span><span>Wajah harus terlihat di kamera</span></li>
+            <li><span>⚠️</span><span>Batas pelanggaran = dikumpulkan otomatis</span></li>
+          </ul>
+        </div>
         <label class="cek"><input type="checkbox" id="cek1"><span>Saya setuju kamera aktif dan foto diambil untuk pengawasan ujian ini.</span></label>
         <label class="cek"><input type="checkbox" id="cek2"><span>Saya akan mengerjakan ujian secara jujur dan mandiri.</span></label>
         <button id="btnMulai" class="besar" disabled>Mulai Ujian</button>
         <div id="errMasuk" class="err"></div>
         <div class="garis"></div>
         <div class="bawahKartu">
-          <a class="link" onclick="document.getElementById('ovAturan').classList.add('aktif')">Baca aturan ujian</a>
+          <a class="link" onclick="document.getElementById('ovAturan').classList.add('aktif')">Aturan lengkap</a>
           <span id="infoPerangkat"></span>
         </div>
       </div>
