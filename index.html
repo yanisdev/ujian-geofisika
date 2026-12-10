@@ -326,30 +326,63 @@ function jadwalSnapshot() {
 }
 
 /* ============================ DETEKSI AI (coco-ssd) ============================ */
+// AI berjalan di Web Worker (jalur terpisah) supaya halaman ujian tidak pernah membeku.
+const AI_WORKER_SRC = `
 let model = null;
-function muatScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('gagal memuat ' + src)); document.head.appendChild(s); }); }
-async function muatAI() {
+self.onmessage = async (e) => {
+  const d = e.data;
+  if (d.type === 'init') {
+    try {
+      importScripts('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',
+                    'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+      let ok = false;
+      try { ok = await tf.setBackend('webgl'); } catch (_) {}
+      if (!ok) await tf.setBackend('cpu');
+      await tf.ready();
+      model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+      self.postMessage({ type: 'ready', backend: tf.getBackend() });
+    } catch (err) { self.postMessage({ type: 'error', msg: String((err && err.message) || err) }); }
+  } else if (d.type === 'detect' && model) {
+    try {
+      const p = await model.detect(d.img, 10, 0.4);
+      self.postMessage({ type: 'hasil', p: p.map(x => ({ c: x.class, s: x.score })) });
+    } catch (err) { self.postMessage({ type: 'hasil', p: null }); }
+  }
+};`;
+let aiWorker = null, aiSiap = false, aiSibuk = false, aiSibukSejak = 0;
+const aiCv = document.createElement('canvas'); aiCv.width = 320; aiCv.height = 240;
+function muatAI() {
   try {
-    await muatScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
-    await muatScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
-    model = await cocoSsd.load({ base:'lite_mobilenet_v2' });
-    loopAI();
+    aiWorker = new Worker(URL.createObjectURL(new Blob([AI_WORKER_SRC], { type:'text/javascript' })));
+    aiWorker.onmessage = e => {
+      const d = e.data;
+      if (d.type === 'ready') { aiSiap = true; }
+      else if (d.type === 'error') { info('ai_tidak_aktif', d.msg); aiWorker.terminate(); aiWorker = null; }
+      else if (d.type === 'hasil') { aiSibuk = false; if (d.p) prosesAI(d.p); }
+    };
+    aiWorker.onerror = e => { info('ai_tidak_aktif', String(e.message || 'worker error')); };
+    aiWorker.postMessage({ type:'init' });
   } catch (e) { info('ai_tidak_aktif', String(e.message || e)); }
 }
-const ai = { kosong:0, ganda:0, hp:0, fKosong:false, fGanda:false, fHp:false };
-async function loopAI() {
-  if (!S.aktif) return;
+setInterval(() => {   // kirim satu frame ke AI tiap 3 detik, hanya jika AI sedang tidak sibuk
+  if (!S.aktif || !aiWorker || !aiSiap || document.hidden || !vid.videoWidth) return;
+  if (aiSibuk && Date.now() - aiSibukSejak < 20000) return;
   try {
-    if (!document.hidden && vid.videoWidth) {
-      const p = await model.detect(vid, 10, 0.4);
-      const orang = p.filter(x => x.class === 'person' && x.score > 0.55).length;
-      const hp = p.some(x => x.class === 'cell phone' && x.score > 0.5);
-      if (orang === 0) { if (++ai.kosong >= 3 && !ai.fKosong) { ai.fKosong = true; langgar('peserta_tidak_terlihat'); } } else { ai.kosong = 0; ai.fKosong = false; }
-      if (orang >= 2) { if (++ai.ganda >= 2 && !ai.fGanda) { ai.fGanda = true; langgar('orang_lain', orang + ' orang'); } } else { ai.ganda = 0; ai.fGanda = false; }
-      if (hp) { if (++ai.hp >= 2 && !ai.fHp) { ai.fHp = true; langgar('hp_terdeteksi'); } } else { ai.hp = 0; ai.fHp = false; }
-    }
-  } catch (e) { /* abaikan frame gagal */ }
-  setTimeout(loopAI, 2500);
+    const x = aiCv.getContext('2d', { willReadFrequently:true });
+    x.drawImage(vid, 0, 0, 320, 240);
+    const img = x.getImageData(0, 0, 320, 240);
+    aiSibuk = true; aiSibukSejak = Date.now();
+    aiWorker.postMessage({ type:'detect', img }, [img.data.buffer]);
+  } catch (e) { aiSibuk = false; }
+}, 3000);
+const ai = { kosong:0, ganda:0, hp:0, fKosong:false, fGanda:false, fHp:false };
+function prosesAI(p) {
+  if (!S.aktif) return;
+  const orang = p.filter(x => x.c === 'person' && x.s > 0.55).length;
+  const hp = p.some(x => x.c === 'cell phone' && x.s > 0.5);
+  if (orang === 0) { if (++ai.kosong >= 3 && !ai.fKosong) { ai.fKosong = true; langgar('peserta_tidak_terlihat'); } } else { ai.kosong = 0; ai.fKosong = false; }
+  if (orang >= 2) { if (++ai.ganda >= 2 && !ai.fGanda) { ai.fGanda = true; langgar('orang_lain', orang + ' orang'); } } else { ai.ganda = 0; ai.fGanda = false; }
+  if (hp) { if (++ai.hp >= 2 && !ai.fHp) { ai.fHp = true; langgar('hp_terdeteksi'); } } else { ai.hp = 0; ai.fHp = false; }
 }
 
 /* ============================ PELANGGARAN ============================ */
@@ -675,7 +708,7 @@ function mulaiUjian(r) {
   S.aktif = true;
   setTimeout(setBaseline, 800);
   jadwalSnapshot();
-  if (S.ai) muatAI();
+  if (S.ai) setTimeout(muatAI, 5000);   // AI dimuat belakangan agar awal ujian ringan
   if (Object.keys(kotor).length) flushSimpan();
 }
 
@@ -683,6 +716,7 @@ let mengumpulkan = false;
 async function kumpulkan(alasan) {
   if (mengumpulkan) return; mengumpulkan = true;
   S.aktif = false; clearTimeout(tSimpan);
+  if (aiWorker) { aiWorker.terminate(); aiWorker = null; }
   ['ovPeringatan','ovFS','ovKamera','ovKonfirmasi'].forEach(id => overlay(id, false));
   samarkan(false);
   memuat('Mengirim jawaban…');
