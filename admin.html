@@ -154,7 +154,7 @@ td input{padding:6px 9px}
 <div id="vLogin" class="hidden">
   <div class="loginIsi">
     <div class="loginMerek">
-      <div class="logo"><svg width="44" height="44" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1d6fe0"/><path d="M18 7l9 3.6v6.2c0 5.6-3.8 9.9-9 11.2-5.2-1.3-9-5.6-9-11.2v-6.2L18 7z" fill="#fff"/><path d="M14 18.2l3 3 5.4-5.6" stroke="#1d6fe0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>SIGAP</b> Exam</span></div>
+      <div class="logo"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true" style="flex:none;filter:drop-shadow(0 4px 10px rgba(15,91,214,.28))"><defs><linearGradient id="lgCa1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b8cff"/><stop offset="1" stop-color="#0b4fc4"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgCa1)"/><path d="M3 15 Q3 3 15 3 H33 Q45 3 45 15" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/><circle cx="24" cy="25" r="12" fill="#fff"/><circle cx="24" cy="25" r="7.5" fill="#0f5bd6"/><circle cx="24" cy="25" r="3.6" fill="#08347f"/><circle cx="21.6" cy="22.6" r="1.8" fill="#fff" fill-opacity=".85"/><circle cx="37.5" cy="10.5" r="3.3" fill="#ef4444" stroke="#fff" stroke-width="1.5"/></svg><span><b>SIGAP</b> Exam</span></div>
       <p>Panel Dosen: atur mata kuliah, soal, peserta, dan pantau ujian secara langsung.</p>
     </div>
     <div class="card loginKartu">
@@ -173,7 +173,7 @@ td input{padding:6px 9px}
 <!-- ===================== APLIKASI ===================== -->
 <div id="vApp" class="hidden">
   <header class="top"><div class="topIn">
-    <a class="logo" style="text-decoration:none;cursor:pointer" onclick="keDaftar()"><svg width="30" height="30" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1d6fe0"/><path d="M18 7l9 3.6v6.2c0 5.6-3.8 9.9-9 11.2-5.2-1.3-9-5.6-9-11.2v-6.2L18 7z" fill="#fff"/><path d="M14 18.2l3 3 5.4-5.6" stroke="#1d6fe0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>SIGAP</b> Exam <span class="l">· Panel Dosen</span></span></a>
+    <a class="logo" style="text-decoration:none;cursor:pointer" onclick="keDaftar()"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true" style="flex:none;filter:drop-shadow(0 4px 10px rgba(15,91,214,.28))"><defs><linearGradient id="lgCa2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b8cff"/><stop offset="1" stop-color="#0b4fc4"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgCa2)"/><path d="M3 15 Q3 3 15 3 H33 Q45 3 45 15" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/><circle cx="24" cy="25" r="12" fill="#fff"/><circle cx="24" cy="25" r="7.5" fill="#0f5bd6"/><circle cx="24" cy="25" r="3.6" fill="#08347f"/><circle cx="21.6" cy="22.6" r="1.8" fill="#fff" fill-opacity=".85"/><circle cx="37.5" cy="10.5" r="3.3" fill="#ef4444" stroke="#fff" stroke-width="1.5"/></svg><span><b>SIGAP</b> Exam <span class="l">· Panel Dosen</span></span></a>
     <div class="sp"></div>
     <div class="menu" id="menuUser">
       <div class="user" style="cursor:pointer" onclick="this.parentNode.classList.toggle('buka')">
@@ -232,6 +232,8 @@ td input{padding:6px 9px}
           <div><label class="f">Ujian dibuka mulai (opsional)</label><input id="fBuka" type="datetime-local"></div>
           <div><label class="f">Ujian ditutup pada (opsional)</label><input id="fTutup" type="datetime-local"></div>
           <div><label class="f">Rata-rata jeda foto acak (detik)</label><input id="fSnap" type="number" min="20"></div>
+          <div><label class="f">Peringatan jika tidak melihat layar lebih dari (detik)</label><input id="fLihat" type="number" min="0.5" max="30" step="0.5"></div>
+          <div><label class="f">Jumlah peringatan = 1 pelanggaran</label><input id="fPeringatan" type="number" min="1" max="20"></div>
         </div>
         <div class="seksi">Aturan</div>
         <div class="togel">
@@ -239,7 +241,7 @@ td input{padding:6px 9px}
           <label class="sw"><span>Acak pilihan jawaban<small>Urutan A–E berbeda per mahasiswa</small></span><input type="checkbox" id="fAcakOpsi"><i></i></label>
           <label class="sw"><span>Boleh kembali ke soal sebelumnya<small>Jika aktif, batas waktu per soal tidak berlaku</small></span><input type="checkbox" id="fKembali"><i></i></label>
           <label class="sw"><span>Tampilkan nilai PG setelah selesai<small>Mahasiswa langsung melihat nilainya</small></span><input type="checkbox" id="fSkor"><i></i></label>
-          <label class="sw"><span>Deteksi AI (HP / orang lain)<small>Berjalan di perangkat mahasiswa</small></span><input type="checkbox" id="fAi"><i></i></label>
+          <label class="sw"><span>Deteksi AI (HP, orang lain, arah pandangan)<small>Berjalan di perangkat mahasiswa; wajib aktif untuk peringatan tidak melihat layar</small></span><input type="checkbox" id="fAi"><i></i></label>
           <label class="sw"><span>Izinkan masuk ulang<small>Jika koneksi putus, ujian bisa dilanjutkan</small></span><input type="checkbox" id="fUlang"><i></i></label>
           <label class="sw"><span>Wajib Safe Exam Browser (laptop)<small>Untuk pengamanan maksimal</small></span><input type="checkbox" id="fSeb"><i></i></label>
         </div>
@@ -432,7 +434,7 @@ async function aktifDariKartu(kode, el) {
 function ujianBaru() {
   st.baru = true;
   st.cur = { kode:'', mk:'', judul:'', aktif:false, durasi:90, perSoal:0, bolehKembali:false, maks:3, acakSoal:true, acakOpsi:true,
-             ai:true, tampilkanSkor:false, wajibSeb:false, masukUlang:true, buka:null, tutup:null, snapshot:90 };
+             ai:true, tampilkanSkor:false, wajibSeb:false, masukUlang:true, buka:null, tutup:null, snapshot:90, lihatDetik:1.5, peringatan:5 };
   st.peserta = []; st.soal = [];
   tampilDetail(); acakKode();
 }
@@ -473,7 +475,7 @@ function salinLink() {
 }
 
 /* --- Pengaturan --- */
-const F = { fMk:'mk', fJudul:'judul', fKode:'kode', fDurasi:'durasi', fPerSoal:'perSoal', fMaks:'maks', fSnap:'snapshot' };
+const F = { fMk:'mk', fJudul:'judul', fKode:'kode', fDurasi:'durasi', fPerSoal:'perSoal', fMaks:'maks', fSnap:'snapshot', fLihat:'lihatDetik', fPeringatan:'peringatan' };
 const C = { fAcakSoal:'acakSoal', fAcakOpsi:'acakOpsi', fKembali:'bolehKembali', fSkor:'tampilkanSkor', fAi:'ai', fUlang:'masukUlang', fSeb:'wajibSeb' };
 function isiFormAtur() {
   const u = st.cur;
@@ -685,9 +687,9 @@ const demo = {
   user: { username:'yanisaceh@gmail.com', nama:'Yanis Mawardinur', peran:'superadmin' },
   dosen: [{ username:'yanisaceh@gmail.com', nama:'Yanis Mawardinur', peran:'superadmin', aktif:true }, { username:'198001012005011001', nama:'Dr. Budi Santoso', peran:'dosen', aktif:true }],
   ujian: [
-    { kode:'GRAV-UTS26', mk:'Metode Gravitasi', judul:'UTS Semester Ganjil 2026', aktif:true, durasi:90, perSoal:0, bolehKembali:false, maks:3, acakSoal:true, acakOpsi:true, ai:true, tampilkanSkor:true, wajibSeb:false, masukUlang:true, buka:null, tutup:null, snapshot:90, pemilik:'yanisaceh@gmail.com', dibuat:3 },
-    { kode:'SEIS-K1', mk:'Seismologi', judul:'Kuis 1 — Gelombang Seismik', aktif:false, durasi:30, perSoal:60, bolehKembali:false, maks:3, acakSoal:true, acakOpsi:true, ai:true, tampilkanSkor:false, wajibSeb:false, masukUlang:true, buka:null, tutup:null, snapshot:90, pemilik:'yanisaceh@gmail.com', dibuat:2 },
-    { kode:'GEOL-UAS', mk:'Geologi Dasar', judul:'UAS 2026', aktif:false, durasi:120, perSoal:0, bolehKembali:true, maks:5, acakSoal:true, acakOpsi:true, ai:false, tampilkanSkor:false, wajibSeb:false, masukUlang:true, buka:null, tutup:null, snapshot:90, pemilik:'198001012005011001', dibuat:1 }
+    { kode:'GRAV-UTS26', mk:'Metode Gravitasi', judul:'UTS Semester Ganjil 2026', aktif:true, durasi:90, perSoal:0, bolehKembali:false, maks:3, acakSoal:true, acakOpsi:true, ai:true, tampilkanSkor:true, wajibSeb:false, masukUlang:true, buka:null, tutup:null, snapshot:90, lihatDetik:1.5, peringatan:5, pemilik:'yanisaceh@gmail.com', dibuat:3 },
+    { kode:'SEIS-K1', mk:'Seismologi', judul:'Kuis 1 — Gelombang Seismik', aktif:false, durasi:30, perSoal:60, bolehKembali:false, maks:3, acakSoal:true, acakOpsi:true, ai:true, tampilkanSkor:false, wajibSeb:false, masukUlang:true, buka:null, tutup:null, snapshot:90, lihatDetik:1.5, peringatan:5, pemilik:'yanisaceh@gmail.com', dibuat:2 },
+    { kode:'GEOL-UAS', mk:'Geologi Dasar', judul:'UAS 2026', aktif:false, durasi:120, perSoal:0, bolehKembali:true, maks:5, acakSoal:true, acakOpsi:true, ai:false, tampilkanSkor:false, wajibSeb:false, masukUlang:true, buka:null, tutup:null, snapshot:90, lihatDetik:1.5, peringatan:5, pemilik:'198001012005011001', dibuat:1 }
   ],
   peserta: { 'GRAV-UTS26': [['2108107010001','Ahmad Fauzi'],['2108107010002','Siti Rahma'],['2108107010003','Muhammad Rizki'],['2108107010004','Nurul Aini'],['2108107010005','Teuku Iqbal']].map(([nim, nama]) => ({ nim, nama })), 'SEIS-K1': [], 'GEOL-UAS': [] },
   soal: { 'GRAV-UTS26': [
@@ -707,7 +709,7 @@ async function demoApi(b) {
       const x = b.ujian; if (!/^[A-Z0-9-]{4,20}$/.test(x.kode)) return { ok:false, error:'Kode/token harus 4–20 karakter: huruf, angka, atau tanda minus.' };
       if (!x.mk || !x.judul) return { ok:false, error:'Mata kuliah dan judul wajib diisi.' };
       if (b.baru && U(x.kode)) return { ok:false, error:'Kode sudah dipakai.' };
-      const lama = U(x.kode); const u = Object.assign(lama || { aktif:false, pemilik: demo.user.username, dibuat: Date.now() }, x, { durasi:+x.durasi || 60, perSoal:+x.perSoal || 0, maks:+x.maks || 3, snapshot:+x.snapshot || 90 });
+      const lama = U(x.kode); const u = Object.assign(lama || { aktif:false, pemilik: demo.user.username, dibuat: Date.now() }, x, { durasi:+x.durasi || 60, perSoal:+x.perSoal || 0, maks:+x.maks || 3, snapshot:+x.snapshot || 90, lihatDetik:+x.lihatDetik || 1.5, peringatan:+x.peringatan || 5 });
       if (!lama) { demo.ujian.unshift(u); demo.peserta[u.kode] = []; demo.soal[u.kode] = []; }
       return { ok:true, ujian: Object.assign({}, u) };
     }

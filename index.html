@@ -123,6 +123,10 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
 .skor{font-size:54px;font-weight:800;color:var(--biru);line-height:1;margin:16px 0 6px;font-variant-numeric:tabular-nums}
 .overlay{position:fixed;inset:0;background:rgba(28,43,62,.55);backdrop-filter:blur(4px);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
 .overlay.aktif{display:flex}
+#tegur{position:fixed;left:50%;top:70px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;z-index:900;display:flex;align-items:center;gap:10px;max-width:92vw;background:#fff7e6;border:1px solid #f3c77a;color:#7a4b00;border-radius:10px;padding:10px 16px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.12);transition:opacity .2s,transform .2s}
+#tegur.tampil{opacity:1;transform:translate(-50%,0)}
+#tegur b{font-weight:800}
+#tegur .n{flex:none;background:#f3c77a;color:#5a3600;font-weight:800;font-size:12px;border-radius:999px;padding:2px 9px}
 .overlay .card{max-width:440px;width:100%;text-align:center;padding:28px 24px}
 .overlay h2{font-size:19px;font-weight:800;margin-bottom:6px}
 .overlay ul{text-align:left;font-size:14px;background:var(--warn-bg);border-radius:8px;padding:12px 12px 12px 30px;margin:14px 0}
@@ -243,7 +247,7 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
   <div class="masukIsi">
     <div class="merek">
       <div class="logo">
-        <svg width="44" height="44" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1d6fe0"/><path d="M18 7l9 3.6v6.2c0 5.6-3.8 9.9-9 11.2-5.2-1.3-9-5.6-9-11.2v-6.2L18 7z" fill="#fff"/><path d="M14 18.2l3 3 5.4-5.6" stroke="#1d6fe0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true" style="flex:none;filter:drop-shadow(0 4px 10px rgba(15,91,214,.28))"><defs><linearGradient id="lgCi1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b8cff"/><stop offset="1" stop-color="#0b4fc4"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgCi1)"/><path d="M3 15 Q3 3 15 3 H33 Q45 3 45 15" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/><circle cx="24" cy="25" r="12" fill="#fff"/><circle cx="24" cy="25" r="7.5" fill="#0f5bd6"/><circle cx="24" cy="25" r="3.6" fill="#08347f"/><circle cx="21.6" cy="22.6" r="1.8" fill="#fff" fill-opacity=".85"/><circle cx="37.5" cy="10.5" r="3.3" fill="#ef4444" stroke="#fff" stroke-width="1.5"/></svg>
         <span><b style="font-weight:800">SIGAP</b><span style="font-weight:500;color:var(--ink)"> Exam</span></span>
       </div>
       <p class="tag">Sistem Integritas &amp; Pengawasan Ujian. Kerjakan dengan jujur dan tenang; jawaban tersimpan otomatis.</p>
@@ -293,6 +297,7 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
 </div>
 
 <!-- ===================== LAYAR UJIAN ===================== -->
+<div id="tegur" role="alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span><b>Lihat ke arah layar.</b> <span id="tegurTeks"></span></span><span class="n" id="tegurN">1/5</span></div>
 <div id="layarUjian" class="layar">
   <header class="top">
     <div class="topIn">
@@ -353,6 +358,8 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
     <li>Ujian berjalan dalam mode layar penuh. Keluar dari layar penuh, pindah tab, atau membuka aplikasi lain dicatat sebagai pelanggaran.</li>
     <li>Copy, paste, klik kanan, dan screenshot diblokir dan dicatat.</li>
     <li>Wajah harus terlihat di kamera. HP lain dan orang lain di depan kamera terdeteksi otomatis.</li>
+    <li id="aturanLihat">Tidak melihat layar lebih dari 1,5 detik (menunduk, menoleh, melirik) memunculkan peringatan; setiap 5 peringatan dihitung 1 pelanggaran. Memejamkan mata tidak dihitung.</li>
+    <li>Kamera virtual (OBS, ManyCam, dan sejenisnya) tidak diizinkan; gunakan kamera bawaan atau webcam USB.</li>
     <li>Jika pelanggaran mencapai batas, jawaban dikumpulkan otomatis.</li>
     <li>Nama dan NIM Anda tampil sebagai tanda air di layar soal.</li>
   </ul>
@@ -417,7 +424,8 @@ const LABEL = {
   keluar_fullscreen:'Keluar dari layar penuh', split_screen:'Split-screen / jendela diperkecil',
   kamera_mati:'Kamera dimatikan / terputus', kamera_tertutup:'Kamera tertutup / gelap',
   peserta_tidak_terlihat:'Peserta tidak terlihat di kamera', orang_lain:'Ada orang lain di depan kamera',
-  hp_terdeteksi:'HP terdeteksi di depan kamera'
+  hp_terdeteksi:'HP terdeteksi di depan kamera', menunduk_menoleh:'Berulang kali tidak melihat layar (menunduk/menoleh/melirik)',
+  kamera_virtual:'Kamera virtual (perangkat lunak) terdeteksi'
 };
 const DIHITUNG = Object.keys(LABEL);
 
@@ -466,7 +474,8 @@ async function demoApi(action, d) {
     if (!d.nim) throw Object.assign(new Error('NIM wajib diisi.'), { server:true });
     if (String(d.token).toUpperCase() !== 'DEMO') throw Object.assign(new Error('Mode pratinjau: gunakan token DEMO.'), { server:true });
     return { ok:true, sessionId:'demo', nim:d.nim, nama:'Mahasiswa Contoh', mk:'Metode Gravitasi', judul:'UTS Semester Ganjil 2026', serverNow:Date.now(),
-      deadline:Date.now() + 30 * 60000, qStart:Date.now(), index:0, maks:3, bolehKembali:false, snapshot:90, ai:true, pelanggaran:0, jawaban:{}, questions:DEMO_SOAL };
+      deadline:Date.now() + 30 * 60000, qStart:Date.now(), index:0, maks:3, bolehKembali:false, snapshot:90, ai:true,
+      lihatDetik: Number(new URLSearchParams(location.search).get('detik')) || 1.5, peringatan: Number(new URLSearchParams(location.search).get('peringatan')) || 5, pelanggaran:0, jawaban:{}, questions:DEMO_SOAL };
   }
   if (action === 'log') { if ((d.jenis || []).some(j => DIHITUNG.includes(j))) demoPel++; return { ok:true, pelanggaran:demoPel, maks:3, autoSubmit:demoPel >= 3 }; }
   if (action === 'submit') { let b = 0; Object.keys(DEMO_KUNCI).forEach(k => { if ((d.jawaban || {})[k] === DEMO_KUNCI[k]) b++; }); return { ok:true, tampilkanSkor:true, skor:b, maks:3, nilai:Math.round(b / 3 * 10000) / 100 }; }
@@ -487,8 +496,22 @@ function jam() { const d = new Date(now()); return d.toLocaleTimeString('id-ID',
 const vid = $('kamKecil');
 let stream = null;
 
+// Kamera virtual (OBS, ManyCam, dll.) bisa menayangkan video rekaman, jadi ditolak.
+const KAMERA_VIRTUAL = /\bobs\b|obs[- ]?virtual|virtual|manycam|snap ?camera|xsplit|camtwist|mmhmm|splitcam|youcam|e2esoft|\bvcam\b|webcamoid|chromacam|altercam|sparkocam|fake ?webcam/i;
+function labelKamera(st) { const t = st && st.getVideoTracks()[0]; return (t && t.label) || ''; }
 async function nyalakanKamera() {
-  const st = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user', width:{ ideal:640 }, height:{ ideal:480 } }, audio:false });
+  const opsi = { width:{ ideal:640 }, height:{ ideal:480 } };
+  let st = await navigator.mediaDevices.getUserMedia({ video:Object.assign({ facingMode:'user' }, opsi), audio:false });
+  if (KAMERA_VIRTUAL.test(labelKamera(st))) {
+    // coba pilih kamera asli lain secara otomatis
+    const virt = labelKamera(st);
+    st.getTracks().forEach(t => t.stop());
+    const asli = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.label && !KAMERA_VIRTUAL.test(d.label));
+    if (!asli.length) throw Object.assign(new Error('virtual'), { virtual: virt });
+    st = await navigator.mediaDevices.getUserMedia({ video:Object.assign({ deviceId:{ exact: asli[0].deviceId } }, opsi), audio:false });
+    if (KAMERA_VIRTUAL.test(labelKamera(st))) { st.getTracks().forEach(t => t.stop()); throw Object.assign(new Error('virtual'), { virtual: virt }); }
+  }
+  S.kameraLabel = labelKamera(st);
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = st;
   vid.srcObject = st; $('preview').srcObject = st;
@@ -542,16 +565,44 @@ setInterval(() => {
 
 // Deteksi kamera ditutup / gelap
 const kcv = document.createElement('canvas'); kcv.width = 32; kcv.height = 24;
-let gelapN = 0, gelapDicatat = false;
+// Lensa dianggap tertutup bila: gelap, ATAU rata tanpa bentuk (jari/kertas/selotip), ATAU kecerahan & kontras
+// kontrasnya tiba-tiba anjlok dibanding keadaan normal (kamera menaikkan kecerahan otomatis saat ditutup -> abu-abu berbintik).
+const TUTUP = { gelap: 22, rata: 5, turunKontras: 0.25, lamaMs: 500 };
+const kamNormal = { b: 0, sd: 0, n: 0 };
+function nilaiKamera(d) {
+  // rata-rata per blok 4x4 piksel (32x24 -> 8x6) supaya bintik/noise kamera hilang, yang tersisa bentuk besar
+  const blok = new Float32Array(48); let t = 0;
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 32; x++) {
+    const i = (y * 32 + x) * 4, v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    blok[(y >> 2) * 8 + (x >> 2)] += v / 16; t += v;
+  }
+  const b = t / 768; let v2 = 0;
+  for (let i = 0; i < 48; i++) v2 += (blok[i] - b) * (blok[i] - b);
+  const sd = Math.sqrt(v2 / 48);
+  let sebab = '';
+  if (b < TUTUP.gelap) sebab = 'gelap';
+  else if (sd < TUTUP.rata) sebab = 'gambar rata';
+  else if (kamNormal.n >= 8 && sd < kamNormal.sd * TUTUP.turunKontras) sebab = 'kontras anjlok (lensa tertutup)';
+  return { b, sd, tertutup: !!sebab, sebab };
+}
+let tutupSejak = 0, gelapDicatat = false, kamTerakhir = null;
 setInterval(() => {
   if (!S.aktif || document.hidden || !vid.videoWidth) return;
   const x = kcv.getContext('2d', { willReadFrequently:true }); x.drawImage(vid, 0, 0, 32, 24);
-  const d = x.getImageData(0, 0, 32, 24).data; let t = 0;
-  for (let i = 0; i < d.length; i += 4) t += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-  const b = t / (d.length / 4);
-  if (b < 22) { gelapN++; if (gelapN >= 3 && !gelapDicatat) { gelapDicatat = true; langgar('kamera_tertutup', 'kecerahan ' + Math.round(b)); } }
-  else { gelapN = 0; gelapDicatat = false; }
-}, 2000);
+  const k = nilaiKamera(x.getImageData(0, 0, 32, 24).data), now = Date.now(); kamTerakhir = k;
+  if (k.tertutup) {
+    if (!tutupSejak) tutupSejak = now;
+    if (now - tutupSejak >= TUTUP.lamaMs && !gelapDicatat) {
+      gelapDicatat = true;
+      langgar('kamera_tertutup', k.sebab + ', kecerahan ' + Math.round(k.b) + ', kontras ' + Math.round(k.sd));
+    }
+  } else {
+    tutupSejak = 0; gelapDicatat = false;
+    // perbarui patokan normal secara perlahan (rata-rata bergerak)
+    const w = kamNormal.n < 8 ? 1 / (kamNormal.n + 1) : 0.05;
+    kamNormal.b += (k.b - kamNormal.b) * w; kamNormal.sd += (k.sd - kamNormal.sd) * w; kamNormal.n++;
+  }
+}, 250);
 
 // Foto acak berkala
 function jadwalSnapshot() {
@@ -616,14 +667,208 @@ setInterval(() => {   // kirim satu frame ke AI tiap 3 detik, hanya jika AI seda
     aiWorker.postMessage({ type:'detect', img }, [img.data.buffer]);
   } catch (e) { aiSibuk = false; }
 }, 3000);
+/* ---------- Deteksi perilaku: arah kepala & pandangan (MediaPipe Face Landmarker) ---------- */
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';
+const FACE_WORKER_SRC = `
+let fl = null;
+self.onmessage = async (e) => {
+  const d = e.data;
+  if (d.type === 'init') {
+    try {
+      const kode = await (await fetch(d.base + 'vision_bundle.cjs')).text();
+      const module = { exports: {} };
+      (new Function('module', 'exports', kode))(module, module.exports);
+      const v = module.exports;
+      const fs = await v.FilesetResolver.forVisionTasks(d.base + 'wasm');
+      fl = await v.FaceLandmarker.createFromOptions(fs, {
+        baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'CPU' },
+        runningMode: 'IMAGE', numFaces: 2, outputFaceBlendshapes: true });
+      self.postMessage({ type: 'ready' });
+    } catch (err) { self.postMessage({ type: 'error', msg: String((err && err.message) || err) }); }
+  } else if (d.type === 'detect' && fl) {
+    try {
+      const r = fl.detect(d.img);
+      if (d.img.close) d.img.close();
+      const wajah = (r.faceLandmarks || []).map((lm, i) => {
+        const L = lm[33], R = lm[263], N = lm[1];
+        const mx = (L.x + R.x) / 2, my = (L.y + R.y) / 2, ed = Math.hypot(R.x - L.x, R.y - L.y) || 1e-6;
+        const bs = {}; (((r.faceBlendshapes || [])[i] || {}).categories || []).forEach(c => { bs[c.categoryName] = c.score; });
+        return { yaw: (N.x - mx) / ed, pitch: (N.y - my) / ed, lebar: ed,
+          bawah: ((bs.eyeLookDownLeft || 0) + (bs.eyeLookDownRight || 0)) / 2,
+          samping: Math.max(((bs.eyeLookOutLeft || 0) + (bs.eyeLookInRight || 0)) / 2, ((bs.eyeLookInLeft || 0) + (bs.eyeLookOutRight || 0)) / 2),
+          pejam: Math.min(bs.eyeBlinkLeft || 0, bs.eyeBlinkRight || 0),
+          lirikBawah: Math.min(bs.eyeLookDownLeft || 0, bs.eyeLookDownRight || 0),
+          irisY: lm.length > 477 ? (((lm[468].y - (lm[33].y + lm[133].y) / 2) / (Math.hypot(lm[133].x - lm[33].x, lm[133].y - lm[33].y) || 1e-6)) +
+                 ((lm[473].y - (lm[362].y + lm[263].y) / 2) / (Math.hypot(lm[263].x - lm[362].x, lm[263].y - lm[362].y) || 1e-6))) / 2 : 0,
+          kelopak: ((Math.hypot(lm[159].x - lm[145].x, lm[159].y - lm[145].y) / (Math.hypot(lm[133].x - lm[33].x, lm[133].y - lm[33].y) || 1e-6)) +
+                    (Math.hypot(lm[386].x - lm[374].x, lm[386].y - lm[374].y) / (Math.hypot(lm[263].x - lm[362].x, lm[263].y - lm[362].y) || 1e-6))) / 2 };
+      });
+      self.postMessage({ type: 'hasil', wajah });
+    } catch (err) { self.postMessage({ type: 'hasil', wajah: null }); }
+  }
+};`;
+let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
+// Ambang penyimpangan dari posisi awal peserta (dikalibrasi otomatis di awal ujian)
+const AMBANG = { yaw: 0.30, pitch: 0.22, nunduk: 0.12, nundukMata: 0.07, mataTambah: 0.15, bawah: 0.28, samping: 0.40, pejam: 0.55, kelopakPejam: 0.45, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
+const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0, normalSejak: 0 };
+function muatWajah() {
+  try {
+    faceWorker = new Worker(URL.createObjectURL(new Blob([FACE_WORKER_SRC], { type:'text/javascript' })));
+    faceWorker.onmessage = e => {
+      const d = e.data;
+      if (d.type === 'ready') faceSiap = true;
+      else if (d.type === 'error') { info('ai_tidak_aktif', 'deteksi wajah: ' + d.msg); faceWorker.terminate(); faceWorker = null; }
+      else if (d.type === 'hasil') { faceSibuk = false; if (d.wajah) { prosesWajah(d.wajah, Date.now()); if (DEBUG) debugTerima(d.wajah); } }
+    };
+    faceWorker.onerror = e => info('ai_tidak_aktif', 'deteksi wajah: ' + String(e.message || 'worker error'));
+    faceWorker.postMessage({ type:'init', base: MP });
+  } catch (e) { info('ai_tidak_aktif', 'deteksi wajah: ' + String(e.message || e)); }
+}
+setInterval(async () => {   // ±1,5 gambar per detik ke detektor wajah
+  if (!S.aktif || !faceWorker || !faceSiap || document.hidden || !vid.videoWidth) return;
+  if (faceSibuk && Date.now() - faceSibukSejak < 10000) return;
+  try {
+    const bmp = await createImageBitmap(vid, { resizeWidth: 480, resizeHeight: 360 });
+    faceSibuk = true; faceSibukSejak = Date.now();
+    faceWorker.postMessage({ type:'detect', img: bmp }, [bmp]);
+  } catch (e) { faceSibuk = false; }
+}, 500);
+function median(arr, k) { const v = arr.map(x => x[k]).sort((a, b) => a - b); return v[v.length >> 1]; }
+function prosesWajah(w, t) {
+  if (!S.aktif) return;
+  if (!w.length) {                                   // tidak ada wajah
+    W.menyimpangSejak = 0;
+    if (!W.kosongSejak) W.kosongSejak = t;
+    if (t - W.kosongSejak > AMBANG.hilangMs && !W.fKosong) { W.fKosong = true; langgar('peserta_tidak_terlihat', 'wajah tidak terdeteksi > ' + AMBANG.hilangMs / 1000 + ' detik'); }
+    return;
+  }
+  W.kosongSejak = 0; W.fKosong = false;
+  if (w.length >= 2) { if (++W.ganda >= 3 && !W.fGanda) { W.fGanda = true; langgar('orang_lain', w.length + ' wajah terdeteksi'); } }
+  else { W.ganda = 0; W.fGanda = false; }
+  const f = w.reduce((a, b) => b.lebar > a.lebar ? b : a);   // wajah terbesar = peserta
+  if (!W.base) {                                     // kalibrasi: posisi normal saat membaca soal
+    if (!(f.pejam > AMBANG.pejam)) W.kal.push(f);   // jangan kalibrasi saat mata terpejam
+    if (W.kal.length >= 8) W.base = { yaw: median(W.kal, 'yaw'), pitch: median(W.kal, 'pitch'), bawah: median(W.kal, 'bawah'), samping: median(W.kal, 'samping'), kelopak: median(W.kal, 'kelopak') || 0.3 };
+    return;
+  }
+  // Mata benar-benar terpejam = tidak bisa melihat apa pun, jadi bukan kecurangan: abaikan arah mata DAN posisi kepala.
+  // Syarat ganda supaya lirikan ke HP di pangkuan (kelopak turun sebagian) tidak ikut lolos:
+  // skor kedip tinggi DAN bukaan kelopak jauh lebih kecil daripada saat menatap layar.
+  const pejam = f.pejam > AMBANG.pejam && f.kelopak < W.base.kelopak * AMBANG.kelopakPejam;
+  if (pejam) { W.menyimpangSejak = 0; W.fMenyimpang = false; tutupTegur(); return; }
+  const dy = Math.abs(f.yaw - W.base.yaw), dp = Math.abs(f.pitch - W.base.pitch);
+  const db = f.bawah - W.base.bawah, ds = f.samping - W.base.samping;
+  const turun = f.pitch - W.base.pitch;   // positif = kepala turun
+  const sebab = [];
+  if (dy > AMBANG.yaw) sebab.push('menoleh');
+  if (turun > AMBANG.nunduk) sebab.push('menunduk');
+  else if (turun < -AMBANG.pitch) sebab.push('mendongak');
+  else if (turun > AMBANG.nundukMata && db > AMBANG.mataTambah) sebab.push('kepala & mata ke bawah');
+  if (db > AMBANG.bawah) sebab.push('pandangan ke bawah');
+  if (ds > AMBANG.samping) sebab.push('pandangan ke samping');
+  if (sebab.length) {
+    if (!W.menyimpangSejak) W.menyimpangSejak = t;
+    if (t - W.menyimpangSejak >= AMBANG.lamaMs && !W.fMenyimpang) { W.fMenyimpang = true; tegur(sebab); }
+    W.normalSejak = 0;
+  } else {
+    // baru dianggap kembali normal setelah >= 0,9 dtk berturut-turut normal (kamera kadang meleset satu bacaan)
+    if (!W.normalSejak) W.normalSejak = t;
+    if (t - W.normalSejak >= 900) { W.menyimpangSejak = 0; W.fMenyimpang = false; tutupTegur(); }
+  }
+}
+// Peringatan ringan: 1 teguran per episode tidak melihat layar; tiap 5 teguran = 1 pelanggaran
+let tegurTimer = 0;
+function tegur(sebab) {
+  W.teguran++;
+  const n = AMBANG.perPelanggaran, ke = ((W.teguran - 1) % n) + 1;
+  document.getElementById('tegurN').textContent = ke + '/' + n;
+  document.getElementById('tegurN').style.display = n > 1 ? '' : 'none';
+  document.getElementById('tegurTeks').textContent = ke < n
+    ? 'Jika tidak, akan dihitung pelanggaran (' + (n - ke) + ' peringatan lagi).'
+    : 'Peringatan ke-' + n + ': dicatat sebagai 1 pelanggaran.';
+  const el = document.getElementById('tegur'); el.classList.add('tampil');
+  clearTimeout(tegurTimer); tegurTimer = setTimeout(() => { if (!W.fMenyimpang) el.classList.remove('tampil'); }, 2500);
+  if (ke === n) langgar('menunduk_menoleh', n + 'x tidak melihat layar (terakhir: ' + sebab.join(', ') + ')');
+}
+// Pengaturan dari dosen (per ujian): berapa detik tidak melihat layar, dan berapa peringatan = 1 pelanggaran
+function aturLihat(detik, per) {
+  const d = Math.min(30, Math.max(0.5, Number(detik) || 1.5)), n = Math.min(20, Math.max(1, Math.round(Number(per) || 5)));
+  AMBANG.lamaMs = d * 1000; AMBANG.perPelanggaran = n;
+  const el = document.getElementById('aturanLihat');
+  if (el) el.textContent = 'Tidak melihat layar lebih dari ' + String(d).replace('.', ',') + ' detik (menunduk, menoleh, melirik) memunculkan peringatan; ' +
+    (n === 1 ? 'setiap peringatan langsung dihitung 1 pelanggaran.' : 'setiap ' + n + ' peringatan dihitung 1 pelanggaran.') + ' Memejamkan mata tidak dihitung.';
+}
+function tutupTegur() { clearTimeout(tegurTimer); tegurTimer = setTimeout(() => document.getElementById('tegur').classList.remove('tampil'), 800); }
+
 const ai = { kosong:0, ganda:0, hp:0, fKosong:false, fGanda:false, fHp:false };
 function prosesAI(p) {
   if (!S.aktif) return;
   const orang = p.filter(x => x.c === 'person' && x.s > 0.55).length;
   const hp = p.some(x => x.c === 'cell phone' && x.s > 0.5);
-  if (orang === 0) { if (++ai.kosong >= 3 && !ai.fKosong) { ai.fKosong = true; langgar('peserta_tidak_terlihat'); } } else { ai.kosong = 0; ai.fKosong = false; }
-  if (orang >= 2) { if (++ai.ganda >= 2 && !ai.fGanda) { ai.fGanda = true; langgar('orang_lain', orang + ' orang'); } } else { ai.ganda = 0; ai.fGanda = false; }
+  if (faceSiap) { ai.kosong = 0; ai.ganda = 0; }   // presensi & jumlah orang ditangani detektor wajah
+  else if (orang === 0) { if (++ai.kosong >= 3 && !ai.fKosong) { ai.fKosong = true; langgar('peserta_tidak_terlihat'); } } else { ai.kosong = 0; ai.fKosong = false; }
+  if (!faceSiap && orang >= 2) { if (++ai.ganda >= 2 && !ai.fGanda) { ai.fGanda = true; langgar('orang_lain', orang + ' orang'); } } else { ai.ganda = 0; ai.fGanda = false; }
   if (hp) { if (++ai.hp >= 2 && !ai.fHp) { ai.fHp = true; langgar('hp_terdeteksi'); } } else { ai.hp = 0; ai.fHp = false; }
+}
+
+/* ============ ALAT UJI DETEKSI MATA (hanya muncul dengan ?debug di alamat) ============ */
+const DEBUG = DEMO && /[?&]debug/.test(location.search);   // hanya di mode pratinjau, tidak untuk mahasiswa
+let dbgEl = null, dbgRekam = null;
+function debugPanel() {
+  if (dbgEl || !DEBUG) return;
+  document.body.insertAdjacentHTML('beforeend', `<div id="dbg" style="position:fixed;right:10px;bottom:10px;z-index:1000;width:300px;background:#0f1b2d;color:#e6eefb;border-radius:12px;padding:12px 14px;font:12.5px/1.45 ui-monospace,Menlo,monospace;box-shadow:0 8px 30px rgba(0,0,0,.3)">
+    <div style="font:700 13px system-ui;margin-bottom:6px">Alat uji deteksi mata</div>
+    <div id="dbgNilai">menunggu wajah…</div>
+    <div id="dbgArah" style="margin:8px 0;padding:8px;border-radius:8px;background:#1c2d47;font:600 13px system-ui;min-height:20px"></div>
+    <button id="dbgMulai" style="width:100%;padding:8px;font:600 13px system-ui;border-radius:8px;border:0;background:#3b8cff;color:#fff;cursor:pointer">Mulai rekam uji (24 detik, ada bunyi bip)</button>
+    <textarea id="dbgHasil" readonly style="display:none;width:100%;height:120px;margin-top:8px;font:11px ui-monospace,monospace;border-radius:6px;padding:6px"></textarea>
+  </div>`);
+  dbgEl = document.getElementById('dbg');
+  document.getElementById('dbgMulai').onclick = debugMulai;
+}
+const DBG_FASE = [['layar', 'Tatap layar seperti biasa', 6000], ['lirik', 'Lirik ke pangkuan / meja, kepala tetap tegak', 6000],
+                  ['pejam', 'PEJAMKAN MATA sampai bunyi bip berikutnya', 6000], ['nunduk', 'Menunduk (kepala turun)', 6000]];
+let dbgAudio = null, dbgFaseKe = -1;
+function bip(n = 1) {
+  try { dbgAudio = dbgAudio || new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < n; i++) { const o = dbgAudio.createOscillator(), g = dbgAudio.createGain(); o.frequency.value = 880; g.gain.value = 0.15;
+      o.connect(g); g.connect(dbgAudio.destination); const t0 = dbgAudio.currentTime + i * 0.25; o.start(t0); o.stop(t0 + 0.15); } } catch (e) {}
+}
+function debugMulai() {
+  dbgRekam = { i: 0, mulai: Date.now(), data: {} }; dbgFaseKe = -1; bip(1);
+  document.getElementById('dbgMulai').disabled = true;
+  document.getElementById('dbgHasil').style.display = 'none';
+}
+const r2 = x => (Math.round(x * 100) / 100).toFixed(2);
+function debugTerima(w) {
+  debugPanel();
+  const f = w.length ? w.reduce((a, b) => b.lebar > a.lebar ? b : a) : null;
+  const B = W.base || {};
+  document.getElementById('dbgNilai').innerHTML = !f ? 'wajah tidak terlihat' :
+    `kedip(min) ${r2(f.pejam)} | lirikBawah ${r2(f.lirikBawah)}<br>bawah(rata) ${r2(f.bawah)} (awal ${B.bawah != null ? r2(B.bawah) : '–'})<br>` +
+    `irisY ${r2(f.irisY)} | kelopak ${r2(f.kelopak)} (awal ${B.kelopak != null ? r2(B.kelopak) : '–'})<br>pitch ${r2(f.pitch)} (awal ${B.pitch != null ? r2(B.pitch) : '–'}) | yaw ${r2(f.yaw)}<br>` +
+    `kamera: terang ${kamTerakhir ? Math.round(kamTerakhir.b) : '–'} kontras ${kamTerakhir ? kamTerakhir.sd.toFixed(1) : '–'} (normal ${kamNormal.n ? Math.round(kamNormal.b) + '/' + kamNormal.sd.toFixed(1) : '–'})${kamTerakhir && kamTerakhir.tertutup ? ' <b style="color:#ff7b7b">TERTUTUP</b>' : ''}<br>` +
+    `status: ${W.base ? (f.pejam > AMBANG.pejam && f.kelopak < W.base.kelopak * AMBANG.kelopakPejam ? '<b style="color:#7fd3a8">pejam (diabaikan)</b>' : W.menyimpangSejak ? '<b style="color:#ffb44d">menyimpang</b>' : 'normal') : 'kalibrasi…'}`;
+  if (!dbgRekam) return;
+  const t = Date.now() - dbgRekam.mulai; let acc = 0, fase = null;
+  for (const fz of DBG_FASE) { if (t < acc + fz[2]) { fase = fz; break; } acc += fz[2]; }
+  const arah = document.getElementById('dbgArah');
+  if (!fase) {
+    const B0 = W.base || {}; const baris = ['fase   kedip lirikB bawah irisY kelop pitch'];
+    for (const [k] of DBG_FASE) {
+      const d = dbgRekam.data[k] || [];
+      const med = key => { const v = d.map(x => x[key]).sort((a, b) => a - b); return v.length ? r2(v[v.length >> 1]) : ' –  '; };
+      baris.push(`${k.padEnd(6)} ${med('pejam')}  ${med('lirikBawah')}  ${med('bawah')} ${med('irisY')} ${med('kelopak')} ${med('pitch')}  n=${d.length}`);
+      if (k === 'nunduk') baris.push(`awal   kelopak ${B0.kelopak != null ? r2(B0.kelopak) : '–'} pitch ${B0.pitch != null ? r2(B0.pitch) : '–'} bawah ${B0.bawah != null ? r2(B0.bawah) : '–'}`);
+    }
+    const h = document.getElementById('dbgHasil'); h.value = baris.join('\n'); h.style.display = 'block';
+    arah.textContent = 'Selesai. Kirim angka di bawah ini ke Claude (salin atau foto).';
+    document.getElementById('dbgMulai').disabled = false; dbgRekam = null; bip(3); return;
+  }
+  const ke = DBG_FASE.indexOf(fase); if (ke !== dbgFaseKe) { if (dbgFaseKe >= 0) bip(ke === 2 ? 2 : 1); dbgFaseKe = ke; }
+  const sisa = Math.ceil((acc + fase[2] - t) / 1000);
+  arah.textContent = fase[1] + ' … ' + sisa;
+  if (f && t - acc > 1200) (dbgRekam.data[fase[0]] = dbgRekam.data[fase[0]] || []).push(f);   // abaikan 1,2 dtk awal tiap fase
 }
 
 /* ============================ PELANGGARAN ============================ */
@@ -909,13 +1154,20 @@ function cekSiap() {
 $('btnKamera').onclick = async () => {
   $('stKamera').textContent = 'Meminta izin…';
   try { await nyalakanKamera(); $('stKamera').textContent = '● aktif'; $('stKamera').className = 'ok'; $('kamLayar').classList.add('hidup'); $('stKamera').className = 'ok'; $('btnKamera').textContent = 'Kamera aktif'; }
-  catch (e) { $('stKamera').textContent = 'Kamera tidak bisa diakses. Izinkan kamera di pengaturan browser lalu coba lagi.'; $('stKamera').className = 'err'; }
+  catch (e) {
+    $('stKamera').textContent = e.virtual ? 'Kamera virtual tidak diizinkan' : 'Kamera tidak bisa diakses';
+    $('stKamera').className = 'err';
+    $('errMasuk').textContent = e.virtual ? `Kamera virtual (“${e.virtual}”) tidak diizinkan. Gunakan kamera bawaan laptop/HP atau webcam USB.` : 'Kamera tidak bisa diakses. Izinkan kamera di pengaturan browser lalu coba lagi.';
+  }
   cekSiap();
 };
 $('btnKamera2').onclick = async () => {
   $('errKamera').textContent = '';
   try { await nyalakanKamera(); overlay('ovKamera', false); setTimeout(cobaBuka, 300); }
-  catch (e) { $('errKamera').textContent = 'Gagal: izinkan kamera di pengaturan browser.'; }
+  catch (e) {
+    if (e.virtual) { langgar('kamera_virtual', e.virtual); $('errKamera').textContent = 'Kamera virtual tidak diizinkan. Gunakan kamera bawaan atau webcam USB.'; }
+    else $('errKamera').textContent = 'Gagal: izinkan kamera di pengaturan browser.';
+  }
 };
 
 $('btnMulai').onclick = async () => {
@@ -936,6 +1188,7 @@ function mulaiUjian(r) {
   S.offset = r.serverNow - Date.now(); S.deadline = r.deadline; S.qStart = r.qStart;
   S.idx = Math.min(Math.max(0, r.index), S.soal.length - 1);
   S.pel = r.pelanggaran; S.maks = r.maks; S.bolehKembali = r.bolehKembali; S.snapshot = r.snapshot; S.ai = r.ai;
+  aturLihat(r.lihatDetik, r.peringatan);
   S.jawaban = r.jawaban || {};
   try {   // gabungkan cadangan lokal (jika ada jawaban yang belum sempat terkirim)
     const lokal = JSON.parse(localStorage.getItem('ujian_' + S.sid) || '{}');
@@ -951,7 +1204,7 @@ function mulaiUjian(r) {
   S.aktif = true;
   setTimeout(setBaseline, 800);
   jadwalSnapshot();
-  if (S.ai) setTimeout(muatAI, 5000);   // AI dimuat belakangan agar awal ujian ringan
+  if (S.ai) { setTimeout(muatAI, 5000); setTimeout(muatWajah, 3000); }   // AI dimuat belakangan agar awal ujian ringan
   if (Object.keys(kotor).length) flushSimpan();
 }
 
@@ -960,6 +1213,7 @@ async function kumpulkan(alasan) {
   if (mengumpulkan) return; mengumpulkan = true;
   S.aktif = false; clearTimeout(tSimpan);
   if (aiWorker) { aiWorker.terminate(); aiWorker = null; }
+  if (faceWorker) { faceWorker.terminate(); faceWorker = null; }
   ['ovPeringatan','ovFS','ovKamera','ovKonfirmasi'].forEach(id => overlay(id, false));
   samarkan(false);
   memuat('Mengirim jawaban…');
@@ -999,7 +1253,7 @@ $('btnLanjut').onclick = async () => {
 };
 $('btnFS').onclick = async () => { if (await masukFS()) { overlay('ovFS', false); setTimeout(cobaBuka, 300); } };
 
-if (DEMO) document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;top:0;left:0;right:0;z-index:40;background:#fff4de;color:#7a4d00;text-align:center;font-size:12.5px;font-weight:600;padding:5px 10px">Mode pratinjau — isi NIM apa saja dan token <b>DEMO</b>. Tidak tersambung ke server.</div>');
+if (DEMO) document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;left:10px;bottom:10px;z-index:40;background:#fff4de;color:#7a4d00;border:1px solid #f3d9a4;border-radius:8px;font-size:11.5px;font-weight:600;padding:4px 9px;box-shadow:0 2px 8px rgba(0,0,0,.08)">Pratinjau · token <b>DEMO</b></div>');
 /* Info perangkat di layar masuk */
 (function () {
   const nama = { laptop:'Laptop / komputer', hp_android:'HP Android', hp_ios:'iPhone / iPad' }[PERANGKAT];
