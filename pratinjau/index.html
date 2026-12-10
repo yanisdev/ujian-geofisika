@@ -668,7 +668,8 @@ self.onmessage = async (e) => {
         return { yaw: (N.x - mx) / ed, pitch: (N.y - my) / ed, lebar: ed,
           bawah: ((bs.eyeLookDownLeft || 0) + (bs.eyeLookDownRight || 0)) / 2,
           samping: Math.max(((bs.eyeLookOutLeft || 0) + (bs.eyeLookInRight || 0)) / 2, ((bs.eyeLookInLeft || 0) + (bs.eyeLookOutRight || 0)) / 2),
-          pejam: ((bs.eyeBlinkLeft || 0) + (bs.eyeBlinkRight || 0)) / 2 };
+          pejam: Math.min(bs.eyeBlinkLeft || 0, bs.eyeBlinkRight || 0),
+          lirikBawah: Math.min(bs.eyeLookDownLeft || 0, bs.eyeLookDownRight || 0) };
       });
       self.postMessage({ type: 'hasil', wajah });
     } catch (err) { self.postMessage({ type: 'hasil', wajah: null }); }
@@ -676,7 +677,7 @@ self.onmessage = async (e) => {
 };`;
 let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
 // Ambang penyimpangan dari posisi awal peserta (dikalibrasi otomatis di awal ujian)
-const AMBANG = { yaw: 0.30, pitch: 0.22, bawah: 0.35, samping: 0.40, pejam: 0.5, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
+const AMBANG = { yaw: 0.30, pitch: 0.22, bawah: 0.28, samping: 0.40, pejam: 0.8, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
 const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0 };
 function muatWajah() {
   try {
@@ -720,7 +721,8 @@ function prosesWajah(w, t) {
   }
   const dy = Math.abs(f.yaw - W.base.yaw), dp = Math.abs(f.pitch - W.base.pitch);
   // Mata terpejam (berpikir, berkedip lama) bukan pelanggaran: abaikan arah bola mata, nilai posisi kepala saja
-  const pejam = f.pejam > AMBANG.pejam;
+  // Pejam = kelopak hampir tertutup penuh DAN tidak ada tanda lirikan ke bawah yang kuat
+  const pejam = f.pejam > AMBANG.pejam && !(f.lirikBawah > 0.6 && f.pejam < 0.9);
   const db = pejam ? 0 : f.bawah - W.base.bawah, ds = pejam ? 0 : f.samping - W.base.samping;
   const sebab = [];
   if (dy > AMBANG.yaw) sebab.push('menoleh');
@@ -729,7 +731,7 @@ function prosesWajah(w, t) {
   if (ds > AMBANG.samping) sebab.push('pandangan ke samping');
   if (sebab.length) {
     if (!W.menyimpangSejak) W.menyimpangSejak = t;
-    if (t - W.menyimpangSejak > AMBANG.lamaMs && !W.fMenyimpang) { W.fMenyimpang = true; tegur(sebab); }
+    if (t - W.menyimpangSejak >= AMBANG.lamaMs && !W.fMenyimpang) { W.fMenyimpang = true; tegur(sebab); }
   } else { W.menyimpangSejak = 0; W.fMenyimpang = false; tutupTegur(); }
 }
 // Peringatan ringan: 1 teguran per episode tidak melihat layar; tiap 5 teguran = 1 pelanggaran
