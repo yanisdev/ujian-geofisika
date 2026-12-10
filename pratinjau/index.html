@@ -681,8 +681,8 @@ self.onmessage = async (e) => {
 };`;
 let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
 // Ambang penyimpangan dari posisi awal peserta (dikalibrasi otomatis di awal ujian)
-const AMBANG = { yaw: 0.30, pitch: 0.22, bawah: 0.28, samping: 0.40, pejam: 0.8, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
-const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0 };
+const AMBANG = { yaw: 0.30, pitch: 0.22, nunduk: 0.12, nundukMata: 0.07, mataTambah: 0.15, bawah: 0.28, samping: 0.40, pejam: 0.55, kelopakPejam: 0.45, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
+const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0, normalSejak: 0 };
 function muatWajah() {
   try {
     faceWorker = new Worker(URL.createObjectURL(new Blob([FACE_WORKER_SRC], { type:'text/javascript' })));
@@ -720,23 +720,33 @@ function prosesWajah(w, t) {
   const f = w.reduce((a, b) => b.lebar > a.lebar ? b : a);   // wajah terbesar = peserta
   if (!W.base) {                                     // kalibrasi: posisi normal saat membaca soal
     if (!(f.pejam > AMBANG.pejam)) W.kal.push(f);   // jangan kalibrasi saat mata terpejam
-    if (W.kal.length >= 8) W.base = { yaw: median(W.kal, 'yaw'), pitch: median(W.kal, 'pitch'), bawah: median(W.kal, 'bawah'), samping: median(W.kal, 'samping') };
+    if (W.kal.length >= 8) W.base = { yaw: median(W.kal, 'yaw'), pitch: median(W.kal, 'pitch'), bawah: median(W.kal, 'bawah'), samping: median(W.kal, 'samping'), kelopak: median(W.kal, 'kelopak') || 0.3 };
     return;
   }
+  // Mata benar-benar terpejam = tidak bisa melihat apa pun, jadi bukan kecurangan: abaikan arah mata DAN posisi kepala.
+  // Syarat ganda supaya lirikan ke HP di pangkuan (kelopak turun sebagian) tidak ikut lolos:
+  // skor kedip tinggi DAN bukaan kelopak jauh lebih kecil daripada saat menatap layar.
+  const pejam = f.pejam > AMBANG.pejam && f.kelopak < W.base.kelopak * AMBANG.kelopakPejam;
+  if (pejam) { W.menyimpangSejak = 0; W.fMenyimpang = false; tutupTegur(); return; }
   const dy = Math.abs(f.yaw - W.base.yaw), dp = Math.abs(f.pitch - W.base.pitch);
-  // Mata terpejam (berpikir, berkedip lama) bukan pelanggaran: abaikan arah bola mata, nilai posisi kepala saja
-  // Pejam = kelopak hampir tertutup penuh DAN tidak ada tanda lirikan ke bawah yang kuat
-  const pejam = f.pejam > AMBANG.pejam && !(f.lirikBawah > 0.6 && f.pejam < 0.9);
-  const db = pejam ? 0 : f.bawah - W.base.bawah, ds = pejam ? 0 : f.samping - W.base.samping;
+  const db = f.bawah - W.base.bawah, ds = f.samping - W.base.samping;
+  const turun = f.pitch - W.base.pitch;   // positif = kepala turun
   const sebab = [];
   if (dy > AMBANG.yaw) sebab.push('menoleh');
-  if (dp > AMBANG.pitch) sebab.push('menunduk/mendongak');
+  if (turun > AMBANG.nunduk) sebab.push('menunduk');
+  else if (turun < -AMBANG.pitch) sebab.push('mendongak');
+  else if (turun > AMBANG.nundukMata && db > AMBANG.mataTambah) sebab.push('kepala & mata ke bawah');
   if (db > AMBANG.bawah) sebab.push('pandangan ke bawah');
   if (ds > AMBANG.samping) sebab.push('pandangan ke samping');
   if (sebab.length) {
     if (!W.menyimpangSejak) W.menyimpangSejak = t;
     if (t - W.menyimpangSejak >= AMBANG.lamaMs && !W.fMenyimpang) { W.fMenyimpang = true; tegur(sebab); }
-  } else { W.menyimpangSejak = 0; W.fMenyimpang = false; tutupTegur(); }
+    W.normalSejak = 0;
+  } else {
+    // baru dianggap kembali normal setelah >= 0,9 dtk berturut-turut normal (kamera kadang meleset satu bacaan)
+    if (!W.normalSejak) W.normalSejak = t;
+    if (t - W.normalSejak >= 900) { W.menyimpangSejak = 0; W.fMenyimpang = false; tutupTegur(); }
+  }
 }
 // Peringatan ringan: 1 teguran per episode tidak melihat layar; tiap 5 teguran = 1 pelanggaran
 let tegurTimer = 0;
@@ -782,16 +792,22 @@ function debugPanel() {
     <div style="font:700 13px system-ui;margin-bottom:6px">Alat uji deteksi mata</div>
     <div id="dbgNilai">menunggu wajah…</div>
     <div id="dbgArah" style="margin:8px 0;padding:8px;border-radius:8px;background:#1c2d47;font:600 13px system-ui;min-height:20px"></div>
-    <button id="dbgMulai" style="width:100%;padding:8px;font:600 13px system-ui;border-radius:8px;border:0;background:#3b8cff;color:#fff;cursor:pointer">Mulai rekam uji (20 detik)</button>
+    <button id="dbgMulai" style="width:100%;padding:8px;font:600 13px system-ui;border-radius:8px;border:0;background:#3b8cff;color:#fff;cursor:pointer">Mulai rekam uji (24 detik, ada bunyi bip)</button>
     <textarea id="dbgHasil" readonly style="display:none;width:100%;height:120px;margin-top:8px;font:11px ui-monospace,monospace;border-radius:6px;padding:6px"></textarea>
   </div>`);
   dbgEl = document.getElementById('dbg');
   document.getElementById('dbgMulai').onclick = debugMulai;
 }
-const DBG_FASE = [['layar', 'Tatap layar seperti biasa', 5000], ['lirik', 'LIRIK KE BAWAH, kepala tetap tegak', 5000],
-                  ['pejam', 'PEJAMKAN MATA, kepala tegak', 5000], ['nunduk', 'MENUNDUK (kepala turun)', 5000]];
+const DBG_FASE = [['layar', 'Tatap layar seperti biasa', 6000], ['lirik', 'Lirik ke pangkuan / meja, kepala tetap tegak', 6000],
+                  ['pejam', 'PEJAMKAN MATA sampai bunyi bip berikutnya', 6000], ['nunduk', 'Menunduk (kepala turun)', 6000]];
+let dbgAudio = null, dbgFaseKe = -1;
+function bip(n = 1) {
+  try { dbgAudio = dbgAudio || new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < n; i++) { const o = dbgAudio.createOscillator(), g = dbgAudio.createGain(); o.frequency.value = 880; g.gain.value = 0.15;
+      o.connect(g); g.connect(dbgAudio.destination); const t0 = dbgAudio.currentTime + i * 0.25; o.start(t0); o.stop(t0 + 0.15); } } catch (e) {}
+}
 function debugMulai() {
-  dbgRekam = { i: 0, mulai: Date.now(), data: {} };
+  dbgRekam = { i: 0, mulai: Date.now(), data: {} }; dbgFaseKe = -1; bip(1);
   document.getElementById('dbgMulai').disabled = true;
   document.getElementById('dbgHasil').style.display = 'none';
 }
@@ -802,23 +818,25 @@ function debugTerima(w) {
   const B = W.base || {};
   document.getElementById('dbgNilai').innerHTML = !f ? 'wajah tidak terlihat' :
     `kedip(min) ${r2(f.pejam)} | lirikBawah ${r2(f.lirikBawah)}<br>bawah(rata) ${r2(f.bawah)} (awal ${B.bawah != null ? r2(B.bawah) : '–'})<br>` +
-    `irisY ${r2(f.irisY)} | kelopak ${r2(f.kelopak)}<br>pitch ${r2(f.pitch)} (awal ${B.pitch != null ? r2(B.pitch) : '–'}) | yaw ${r2(f.yaw)}<br>` +
-    `status: ${W.base ? (W.menyimpangSejak ? '<b style="color:#ffb44d">menyimpang</b>' : 'normal') : 'kalibrasi…'}`;
+    `irisY ${r2(f.irisY)} | kelopak ${r2(f.kelopak)} (awal ${B.kelopak != null ? r2(B.kelopak) : '–'})<br>pitch ${r2(f.pitch)} (awal ${B.pitch != null ? r2(B.pitch) : '–'}) | yaw ${r2(f.yaw)}<br>` +
+    `status: ${W.base ? (f.pejam > AMBANG.pejam && f.kelopak < W.base.kelopak * AMBANG.kelopakPejam ? '<b style="color:#7fd3a8">pejam (diabaikan)</b>' : W.menyimpangSejak ? '<b style="color:#ffb44d">menyimpang</b>' : 'normal') : 'kalibrasi…'}`;
   if (!dbgRekam) return;
   const t = Date.now() - dbgRekam.mulai; let acc = 0, fase = null;
   for (const fz of DBG_FASE) { if (t < acc + fz[2]) { fase = fz; break; } acc += fz[2]; }
   const arah = document.getElementById('dbgArah');
   if (!fase) {
-    const baris = ['fase   kedip lirikB bawah irisY kelop pitch'];
+    const B0 = W.base || {}; const baris = ['fase   kedip lirikB bawah irisY kelop pitch'];
     for (const [k] of DBG_FASE) {
       const d = dbgRekam.data[k] || [];
       const med = key => { const v = d.map(x => x[key]).sort((a, b) => a - b); return v.length ? r2(v[v.length >> 1]) : ' –  '; };
       baris.push(`${k.padEnd(6)} ${med('pejam')}  ${med('lirikBawah')}  ${med('bawah')} ${med('irisY')} ${med('kelopak')} ${med('pitch')}  n=${d.length}`);
+      if (k === 'nunduk') baris.push(`awal   kelopak ${B0.kelopak != null ? r2(B0.kelopak) : '–'} pitch ${B0.pitch != null ? r2(B0.pitch) : '–'} bawah ${B0.bawah != null ? r2(B0.bawah) : '–'}`);
     }
     const h = document.getElementById('dbgHasil'); h.value = baris.join('\n'); h.style.display = 'block';
     arah.textContent = 'Selesai. Kirim angka di bawah ini ke Claude (salin atau foto).';
-    document.getElementById('dbgMulai').disabled = false; dbgRekam = null; return;
+    document.getElementById('dbgMulai').disabled = false; dbgRekam = null; bip(3); return;
   }
+  const ke = DBG_FASE.indexOf(fase); if (ke !== dbgFaseKe) { if (dbgFaseKe >= 0) bip(ke === 2 ? 2 : 1); dbgFaseKe = ke; }
   const sisa = Math.ceil((acc + fase[2] - t) / 1000);
   arah.textContent = fase[1] + ' … ' + sisa;
   if (f && t - acc > 1200) (dbgRekam.data[fase[0]] = dbgRekam.data[fase[0]] || []).push(f);   // abaikan 1,2 dtk awal tiap fase
