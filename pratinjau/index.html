@@ -123,6 +123,10 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
 .skor{font-size:54px;font-weight:800;color:var(--biru);line-height:1;margin:16px 0 6px;font-variant-numeric:tabular-nums}
 .overlay{position:fixed;inset:0;background:rgba(28,43,62,.55);backdrop-filter:blur(4px);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
 .overlay.aktif{display:flex}
+#tegur{position:fixed;left:50%;top:70px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;z-index:900;display:flex;align-items:center;gap:10px;max-width:92vw;background:#fff7e6;border:1px solid #f3c77a;color:#7a4b00;border-radius:10px;padding:10px 16px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.12);transition:opacity .2s,transform .2s}
+#tegur.tampil{opacity:1;transform:translate(-50%,0)}
+#tegur b{font-weight:800}
+#tegur .n{flex:none;background:#f3c77a;color:#5a3600;font-weight:800;font-size:12px;border-radius:999px;padding:2px 9px}
 .overlay .card{max-width:440px;width:100%;text-align:center;padding:28px 24px}
 .overlay h2{font-size:19px;font-weight:800;margin-bottom:6px}
 .overlay ul{text-align:left;font-size:14px;background:var(--warn-bg);border-radius:8px;padding:12px 12px 12px 30px;margin:14px 0}
@@ -293,6 +297,7 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
 </div>
 
 <!-- ===================== LAYAR UJIAN ===================== -->
+<div id="tegur" role="alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span><b>Lihat ke arah layar.</b> <span id="tegurTeks"></span></span><span class="n" id="tegurN">1/5</span></div>
 <div id="layarUjian" class="layar">
   <header class="top">
     <div class="topIn">
@@ -353,7 +358,7 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
     <li>Ujian berjalan dalam mode layar penuh. Keluar dari layar penuh, pindah tab, atau membuka aplikasi lain dicatat sebagai pelanggaran.</li>
     <li>Copy, paste, klik kanan, dan screenshot diblokir dan dicatat.</li>
     <li>Wajah harus terlihat di kamera. HP lain dan orang lain di depan kamera terdeteksi otomatis.</li>
-    <li>Menunduk, menoleh, atau melihat ke luar layar terlalu lama tercatat sebagai pelanggaran.</li>
+    <li>Tidak melihat layar lebih dari 1,5 detik (menunduk, menoleh, melirik) memunculkan peringatan; setiap 5 peringatan dihitung 1 pelanggaran.</li>
     <li>Kamera virtual (OBS, ManyCam, dan sejenisnya) tidak diizinkan; gunakan kamera bawaan atau webcam USB.</li>
     <li>Jika pelanggaran mencapai batas, jawaban dikumpulkan otomatis.</li>
     <li>Nama dan NIM Anda tampil sebagai tanda air di layar soal.</li>
@@ -419,7 +424,7 @@ const LABEL = {
   keluar_fullscreen:'Keluar dari layar penuh', split_screen:'Split-screen / jendela diperkecil',
   kamera_mati:'Kamera dimatikan / terputus', kamera_tertutup:'Kamera tertutup / gelap',
   peserta_tidak_terlihat:'Peserta tidak terlihat di kamera', orang_lain:'Ada orang lain di depan kamera',
-  hp_terdeteksi:'HP terdeteksi di depan kamera', menunduk_menoleh:'Kepala menunduk/menoleh atau pandangan keluar layar terlalu lama',
+  hp_terdeteksi:'HP terdeteksi di depan kamera', menunduk_menoleh:'Tidak melihat layar 5 kali (menunduk/menoleh/melirik)',
   kamera_virtual:'Kamera virtual (perangkat lunak) terdeteksi'
 };
 const DIHITUNG = Object.keys(LABEL);
@@ -669,8 +674,8 @@ self.onmessage = async (e) => {
 };`;
 let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
 // Ambang penyimpangan dari posisi awal peserta (dikalibrasi otomatis di awal ujian)
-const AMBANG = { yaw: 0.30, pitch: 0.22, bawah: 0.35, samping: 0.40, lamaMs: 4000, hilangMs: 6000 };
-const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false };
+const AMBANG = { yaw: 0.30, pitch: 0.22, bawah: 0.35, samping: 0.40, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
+const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0 };
 function muatWajah() {
   try {
     faceWorker = new Worker(URL.createObjectURL(new Blob([FACE_WORKER_SRC], { type:'text/javascript' })));
@@ -692,7 +697,7 @@ setInterval(async () => {   // ±1,5 gambar per detik ke detektor wajah
     faceSibuk = true; faceSibukSejak = Date.now();
     faceWorker.postMessage({ type:'detect', img: bmp }, [bmp]);
   } catch (e) { faceSibuk = false; }
-}, 700);
+}, 500);
 function median(arr, k) { const v = arr.map(x => x[k]).sort((a, b) => a - b); return v[v.length >> 1]; }
 function prosesWajah(w, t) {
   if (!S.aktif) return;
@@ -720,9 +725,23 @@ function prosesWajah(w, t) {
   if (ds > AMBANG.samping) sebab.push('pandangan ke samping');
   if (sebab.length) {
     if (!W.menyimpangSejak) W.menyimpangSejak = t;
-    if (t - W.menyimpangSejak > AMBANG.lamaMs && !W.fMenyimpang) { W.fMenyimpang = true; langgar('menunduk_menoleh', sebab.join(', ') + ' > ' + AMBANG.lamaMs / 1000 + ' detik'); }
-  } else { W.menyimpangSejak = 0; W.fMenyimpang = false; }
+    if (t - W.menyimpangSejak > AMBANG.lamaMs && !W.fMenyimpang) { W.fMenyimpang = true; tegur(sebab); }
+  } else { W.menyimpangSejak = 0; W.fMenyimpang = false; tutupTegur(); }
 }
+// Peringatan ringan: 1 teguran per episode tidak melihat layar; tiap 5 teguran = 1 pelanggaran
+let tegurTimer = 0;
+function tegur(sebab) {
+  W.teguran++;
+  const n = AMBANG.perPelanggaran, ke = ((W.teguran - 1) % n) + 1;
+  document.getElementById('tegurN').textContent = ke + '/' + n;
+  document.getElementById('tegurTeks').textContent = ke < n
+    ? 'Jika tidak, akan dihitung pelanggaran (' + (n - ke) + ' peringatan lagi).'
+    : 'Peringatan ke-' + n + ': dicatat sebagai 1 pelanggaran.';
+  const el = document.getElementById('tegur'); el.classList.add('tampil');
+  clearTimeout(tegurTimer); tegurTimer = setTimeout(() => { if (!W.fMenyimpang) el.classList.remove('tampil'); }, 2500);
+  if (ke === n) langgar('menunduk_menoleh', n + 'x tidak melihat layar (terakhir: ' + sebab.join(', ') + ')');
+}
+function tutupTegur() { clearTimeout(tegurTimer); tegurTimer = setTimeout(() => document.getElementById('tegur').classList.remove('tampil'), 800); }
 
 const ai = { kosong:0, ganda:0, hp:0, fKosong:false, fGanda:false, fHp:false };
 function prosesAI(p) {
