@@ -111,6 +111,8 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
 .grid button.isi{background:var(--biru-muda);border-color:var(--biru);color:var(--biru-tua)}.grid button.ini{outline:2px solid var(--biru);outline-offset:1px}
 #ketNav{margin-top:12px;text-align:center}
 #kamKecil{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#dfe7f2;transform:scaleX(-1);display:block}
+.kamBingkai{position:relative;width:100%}
+#kamTitik{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none;border-radius:8px}
 #rec{font-size:10.5px;font-weight:700;color:#fff;background:var(--bad);padding:1px 7px;border-radius:5px;letter-spacing:.04em}
 #watermark{display:none!important}
 
@@ -325,8 +327,8 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
     </div>
     <aside class="sisiKanan">
       <div class="card kamUjian">
-        <video id="kamKecil" autoplay muted playsinline></video>
-        <div class="kamTeks"><div class="kamUjianJudul"><span>Kamera pengawas</span><span id="rec">● REC</span></div><div class="ket">Pastikan wajah tetap terlihat.</div></div>
+        <div class="kamBingkai"><video id="kamKecil" autoplay muted playsinline></video><canvas id="kamTitik" width="320" height="240" aria-hidden="true"></canvas></div>
+        <div class="kamTeks"><div class="kamUjianJudul"><span>Kamera pengawas</span><span id="rec">● REC</span></div><div class="ket" id="ketTitik">Pastikan wajah tetap terlihat.</div></div>
       </div>
       <div class="card" id="gridBox" style="display:none">
         <div class="muted">Navigasi soal</div>
@@ -532,6 +534,7 @@ function ambilKanvas(w = 240, h = 180) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d');
   x.drawImage(vid, 0, 0, w, h);
+  if (titikSegar()) { x.globalAlpha = 0.9; lukisTitik(x, 0, 0, w, h, W.menyimpangSejak ? '#ffb020' : '#5ee0ff', w >= 300 ? 1.1 : 0.8); x.globalAlpha = 1; }
   x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, h - 16, w, 16);
   x.fillStyle = '#fff'; x.font = '11px sans-serif'; x.fillText(jam() + '  ' + S.nim, 4, h - 4);
   return c;
@@ -693,7 +696,9 @@ self.onmessage = async (e) => {
         const L = lm[33], R = lm[263], N = lm[1];
         const mx = (L.x + R.x) / 2, my = (L.y + R.y) / 2, ed = Math.hypot(R.x - L.x, R.y - L.y) || 1e-6;
         const bs = {}; (((r.faceBlendshapes || [])[i] || {}).categories || []).forEach(c => { bs[c.categoryName] = c.score; });
-        return { yaw: (N.x - mx) / ed, pitch: (N.y - my) / ed, lebar: ed,
+        const pts = new Float32Array(lm.length * 2);
+        for (let k = 0; k < lm.length; k++) { pts[2 * k] = lm[k].x; pts[2 * k + 1] = lm[k].y; }
+        return { pts, yaw: (N.x - mx) / ed, pitch: (N.y - my) / ed, lebar: ed,
           bawah: ((bs.eyeLookDownLeft || 0) + (bs.eyeLookDownRight || 0)) / 2,
           samping: Math.max(((bs.eyeLookOutLeft || 0) + (bs.eyeLookInRight || 0)) / 2, ((bs.eyeLookInLeft || 0) + (bs.eyeLookOutRight || 0)) / 2),
           pejam: Math.min(bs.eyeBlinkLeft || 0, bs.eyeBlinkRight || 0),
@@ -709,7 +714,7 @@ self.onmessage = async (e) => {
 };`;
 let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
 // Ambang penyimpangan dari posisi awal peserta (dikalibrasi otomatis di awal ujian)
-const AMBANG = { yaw: 0.30, pitch: 0.22, nunduk: 0.12, nundukMata: 0.07, mataTambah: 0.15, bawah: 0.28, samping: 0.40, pejam: 0.55, kelopakPejam: 0.45, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
+const AMBANG = { yaw: 0.18, tolehMata: 0.09, pitch: 0.22, nunduk: 0.12, nundukMata: 0.07, mataTambah: 0.15, bawah: 0.28, samping: 0.30, pejam: 0.55, kelopakPejam: 0.45, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
 const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0, normalSejak: 0 };
 function muatWajah() {
   try {
@@ -718,7 +723,7 @@ function muatWajah() {
       const d = e.data;
       if (d.type === 'ready') faceSiap = true;
       else if (d.type === 'error') { info('ai_tidak_aktif', 'deteksi wajah: ' + d.msg); faceWorker.terminate(); faceWorker = null; }
-      else if (d.type === 'hasil') { faceSibuk = false; if (d.wajah) { prosesWajah(d.wajah, Date.now()); if (DEBUG) debugTerima(d.wajah); } }
+      else if (d.type === 'hasil') { faceSibuk = false; if (d.wajah) { simpanTitik(d.wajah); prosesWajah(d.wajah, Date.now()); if (DEBUG) debugTerima(d.wajah); gambarTitik(); } }
     };
     faceWorker.onerror = e => info('ai_tidak_aktif', 'deteksi wajah: ' + String(e.message || 'worker error'));
     faceWorker.postMessage({ type:'init', base: MP });
@@ -733,6 +738,43 @@ setInterval(async () => {   // ±1,5 gambar per detik ke detektor wajah
     faceWorker.postMessage({ type:'detect', img: bmp }, [bmp]);
   } catch (e) { faceSibuk = false; }
 }, 500);
+/* ---------- Titik wajah (478 landmark MediaPipe): tampil di kamera + ikut di foto bukti ---------- */
+const TITIK = { pts: null, t: 0 };
+const TITIK_MATA = new Set([33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246,362,382,381,380,374,373,390,249,263,466,388,387,386,385,384,398,468,469,470,471,472,473,474,475,476,477]);
+function simpanTitik(w) {
+  if (!w.length) { TITIK.pts = null; return; }
+  const f = w.reduce((a, b) => b.lebar > a.lebar ? b : a);
+  TITIK.pts = f.pts || null; TITIK.t = Date.now();
+}
+function titikSegar() { return TITIK.pts && Date.now() - TITIK.t < 1500; }
+// Gambar titik pada konteks kanvas berukuran w x h; (ox, oy, dw, dh) = letak gambar video di kanvas
+function lukisTitik(x, ox, oy, dw, dh, warna, r) {
+  const p = TITIK.pts;
+  for (let k = 0; k < p.length / 2; k++) {
+    const mata = TITIK_MATA.has(k);
+    x.fillStyle = mata ? '#ffffff' : warna;
+    x.beginPath(); x.arc(ox + p[2 * k] * dw, oy + p[2 * k + 1] * dh, mata ? r * 1.3 : r, 0, 6.2832); x.fill();
+  }
+}
+let titikKan = null;
+function gambarTitik() {
+  titikKan = titikKan || document.getElementById('kamTitik');
+  if (!titikKan) return;
+  const x = titikKan.getContext('2d'), W0 = titikKan.width, H0 = titikKan.height;
+  x.clearRect(0, 0, W0, H0);
+  const ket = document.getElementById('ketTitik');
+  if (!titikSegar() || !vid.videoWidth) { if (ket) ket.textContent = 'Pastikan wajah tetap terlihat.'; return; }
+  // video memakai object-fit: cover dalam kotak 4:3
+  const a = vid.videoWidth / vid.videoHeight, b = W0 / H0;
+  let dw = W0, dh = H0, ox = 0, oy = 0;
+  if (a > b) { dw = H0 * a; ox = (W0 - dw) / 2; } else { dh = W0 / a; oy = (H0 - dh) / 2; }
+  const menyimpang = !!W.menyimpangSejak;
+  x.globalAlpha = 0.85;
+  lukisTitik(x, ox, oy, dw, dh, menyimpang ? '#ffb020' : '#5ee0ff', 0.9);
+  x.globalAlpha = 1;
+  if (ket) ket.textContent = menyimpang ? 'Lihat ke arah layar.' : 'Wajah dipantau: ' + (TITIK.pts.length / 2) + ' titik';
+}
+setInterval(() => { if (S.aktif && TITIK.pts && !titikSegar()) gambarTitik(); }, 700);   // hapus titik yang sudah basi
 function median(arr, k) { const v = arr.map(x => x[k]).sort((a, b) => a - b); return v[v.length >> 1]; }
 function prosesWajah(w, t) {
   if (!S.aktif) return;
@@ -761,6 +803,7 @@ function prosesWajah(w, t) {
   const turun = f.pitch - W.base.pitch;   // positif = kepala turun
   const sebab = [];
   if (dy > AMBANG.yaw) sebab.push('menoleh');
+  else if (dy > AMBANG.tolehMata && ds > AMBANG.mataTambah) sebab.push('kepala & mata ke samping');
   if (turun > AMBANG.nunduk) sebab.push('menunduk');
   else if (turun < -AMBANG.pitch) sebab.push('mendongak');
   else if (turun > AMBANG.nundukMata && db > AMBANG.mataTambah) sebab.push('kepala & mata ke bawah');
@@ -820,13 +863,13 @@ function debugPanel() {
     <div style="font:700 13px system-ui;margin-bottom:6px">Alat uji deteksi mata</div>
     <div id="dbgNilai">menunggu wajah…</div>
     <div id="dbgArah" style="margin:8px 0;padding:8px;border-radius:8px;background:#1c2d47;font:600 13px system-ui;min-height:20px"></div>
-    <button id="dbgMulai" style="width:100%;padding:8px;font:600 13px system-ui;border-radius:8px;border:0;background:#3b8cff;color:#fff;cursor:pointer">Mulai rekam uji (24 detik, ada bunyi bip)</button>
+    <button id="dbgMulai" style="width:100%;padding:8px;font:600 13px system-ui;border-radius:8px;border:0;background:#3b8cff;color:#fff;cursor:pointer">Mulai rekam uji (30 detik, ada bunyi bip)</button>
     <textarea id="dbgHasil" readonly style="display:none;width:100%;height:120px;margin-top:8px;font:11px ui-monospace,monospace;border-radius:6px;padding:6px"></textarea>
   </div>`);
   dbgEl = document.getElementById('dbg');
   document.getElementById('dbgMulai').onclick = debugMulai;
 }
-const DBG_FASE = [['layar', 'Tatap layar seperti biasa', 6000], ['lirik', 'Lirik ke pangkuan / meja, kepala tetap tegak', 6000],
+const DBG_FASE = [['layar', 'Tatap layar seperti biasa', 6000], ['lirik', 'Lirik ke pangkuan / meja, kepala tetap tegak', 6000], ['toleh', 'Menoleh ke kanan atau kiri', 6000],
                   ['pejam', 'PEJAMKAN MATA sampai bunyi bip berikutnya', 6000], ['nunduk', 'Menunduk (kepala turun)', 6000]];
 let dbgAudio = null, dbgFaseKe = -1;
 function bip(n = 1) {
@@ -854,18 +897,18 @@ function debugTerima(w) {
   for (const fz of DBG_FASE) { if (t < acc + fz[2]) { fase = fz; break; } acc += fz[2]; }
   const arah = document.getElementById('dbgArah');
   if (!fase) {
-    const B0 = W.base || {}; const baris = ['fase   kedip lirikB bawah irisY kelop pitch'];
+    const B0 = W.base || {}; const baris = ['fase   kedip lirikB bawah irisY kelop pitch  yaw'];
     for (const [k] of DBG_FASE) {
       const d = dbgRekam.data[k] || [];
       const med = key => { const v = d.map(x => x[key]).sort((a, b) => a - b); return v.length ? r2(v[v.length >> 1]) : ' –  '; };
-      baris.push(`${k.padEnd(6)} ${med('pejam')}  ${med('lirikBawah')}  ${med('bawah')} ${med('irisY')} ${med('kelopak')} ${med('pitch')}  n=${d.length}`);
+      baris.push(`${k.padEnd(6)} ${med('pejam')}  ${med('lirikBawah')}  ${med('bawah')} ${med('irisY')} ${med('kelopak')} ${med('pitch')} ${med('yaw')}  n=${d.length}`);
       if (k === 'nunduk') baris.push(`awal   kelopak ${B0.kelopak != null ? r2(B0.kelopak) : '–'} pitch ${B0.pitch != null ? r2(B0.pitch) : '–'} bawah ${B0.bawah != null ? r2(B0.bawah) : '–'}`);
     }
     const h = document.getElementById('dbgHasil'); h.value = baris.join('\n'); h.style.display = 'block';
     arah.textContent = 'Selesai. Kirim angka di bawah ini ke Claude (salin atau foto).';
     document.getElementById('dbgMulai').disabled = false; dbgRekam = null; bip(3); return;
   }
-  const ke = DBG_FASE.indexOf(fase); if (ke !== dbgFaseKe) { if (dbgFaseKe >= 0) bip(ke === 2 ? 2 : 1); dbgFaseKe = ke; }
+  const ke = DBG_FASE.indexOf(fase); if (ke !== dbgFaseKe) { if (dbgFaseKe >= 0) bip(ke === 3 ? 2 : 1); dbgFaseKe = ke; }
   const sisa = Math.ceil((acc + fase[2] - t) / 1000);
   arah.textContent = fase[1] + ' … ' + sisa;
   if (f && t - acc > 1200) (dbgRekam.data[fase[0]] = dbgRekam.data[fase[0]] || []).push(f);   // abaikan 1,2 dtk awal tiap fase
