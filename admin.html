@@ -275,12 +275,14 @@ td input{padding:6px 9px}
         <button class="sek" onclick="tambahSoal('PG')">+ Pilihan ganda</button>
         <button class="sek" onclick="tambahSoal('ESAI')">+ Esai</button>
         <button class="sek" onclick="document.getElementById('impor').classList.toggle('hidden')">Impor dari Excel</button>
+        <button class="sek" id="btnHapusSemua" onclick="hapusSemuaSoal()" style="color:var(--bad)">Hapus semua</button>
         <div class="sp"></div><span class="muted" id="sRingkas"></span>
       </div>
       <div class="card hidden" id="impor" style="margin-bottom:14px">
         <div class="seksi">Impor soal dari Excel</div>
         <p class="muted" style="margin-top:0">Susun kolom di Excel: <b>Pertanyaan | A | B | C | D | E | Kunci | Bobot</b>, lalu salin dan tempel. Baris tanpa pilihan jawaban dianggap soal esai.</p>
         <textarea id="sTempel" rows="6" placeholder="Satuan gravitasi adalah…	Tesla	mGal	Ohm	Hertz		B	1"></textarea>
+        <label class="cek" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13.5px;cursor:pointer"><input type="checkbox" id="sGanti"> <span><b>Ganti semua soal yang ada</b> dengan hasil impor ini (soal lama dihapus)</span></label>
         <div style="display:flex;gap:8px;margin-top:10px"><button onclick="imporSoal()">Tambahkan soal</button><button class="sek" onclick="document.getElementById('impor').classList.add('hidden')">Tutup</button></div>
       </div>
       <div id="sList"></div>
@@ -585,15 +587,26 @@ function duplikatSoal(i) { st.soal.splice(i + 1, 0, JSON.parse(JSON.stringify(st
 function hapusSoal(i) { konfirmasi('Hapus soal ' + (i + 1) + '?', 'Soal ini akan dihapus dari daftar (belum tersimpan sampai Anda klik Simpan soal).', () => { st.soal.splice(i, 1); renderSoal(); tandaiSoal(); }); }
 function imporSoal() {
   let n = 0;
+  const ganti = $('sGanti').checked, lama = st.soal.length;
+  const baru = [];
   $('sTempel').value.split(/\r?\n/).forEach(l => {
     const c = l.split('\t').map(s => s.trim());
     if (!c[0] || /^pertanyaan$/i.test(c[0])) return;
     const opsi = {}; HURUF.forEach((k, j) => { if (c[1 + j]) opsi[k] = c[1 + j]; });
     const pg = Object.keys(opsi).length >= 2;
-    st.soal.push({ tipe: pg ? 'PG' : 'ESAI', teks: c[0], opsi: pg ? opsi : {}, kunci: pg ? (c[6] || '').toUpperCase() : '', bobot: Number(c[7]) || (pg ? 1 : 0), waktu:'', gambar:'' });
+    baru.push({ tipe: pg ? 'PG' : 'ESAI', teks: c[0], opsi: pg ? opsi : {}, kunci: pg ? (c[6] || '').toUpperCase() : '', bobot: Number(c[7]) || (pg ? 1 : 0), waktu:'', gambar:'' });
     n++;
   });
-  $('sTempel').value = ''; $('impor').classList.add('hidden'); renderSoal(); tandaiSoal(); toast(n + ' soal ditambahkan — periksa kunci jawabannya');
+  if (!n) { toast('Tidak ada soal yang terbaca. Salin dari Excel mulai baris judul.', 1); return; }
+  st.soal = ganti ? baru : st.soal.concat(baru);
+  $('sTempel').value = ''; $('sGanti').checked = false; $('impor').classList.add('hidden'); renderSoal(); tandaiSoal();
+  toast(ganti && lama ? lama + ' soal lama diganti dengan ' + n + ' soal baru — klik Simpan soal' : n + ' soal ditambahkan — periksa kunci jawabannya');
+}
+function hapusSemuaSoal() {
+  if (!st.soal.length) { toast('Belum ada soal untuk dihapus'); return; }
+  konfirmasi('Hapus semua ' + st.soal.length + ' soal?',
+    (st.cur.aktif ? 'Ujian ini sedang DIBUKA untuk mahasiswa. ' : '') + 'Semua soal akan dihapus dari daftar. Perubahan baru tersimpan setelah Anda klik Simpan soal; tutup halaman tanpa menyimpan untuk membatalkan.',
+    () => { st.soal = []; renderSoal(); tandaiSoal(); toast('Semua soal dihapus dari daftar — klik Simpan soal untuk menyimpan'); });
 }
 async function simpanSoal() {
   try { const r = await api('a_soal', { kode: st.cur.kode, soal: st.soal }); $('belumSoal').classList.add('hidden'); toast(r.jumlah + ' soal disimpan'); }
