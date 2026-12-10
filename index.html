@@ -49,7 +49,10 @@ a.link:hover{text-decoration:underline}
 .formKartu input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;margin-bottom:10px;background:#fff}
 .formKartu input[type=text]:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(29,111,224,.14)}
 .aturanRingkas{background:var(--biru-50);border:1px solid var(--biru-muda);border-radius:8px;padding:9px 12px;margin:0 0 8px}
-.aturanRingkas .ja{font-size:12.5px;font-weight:700;color:var(--biru-tua)}
+.aturanRingkas .ja{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 8px;font-size:12.5px;font-weight:700;color:var(--biru-tua)}
+.aturanRingkas .auto{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--ok)}
+.aturanRingkas li i{flex:none;display:grid;place-items:center;width:16px;height:16px;color:var(--biru);margin-top:1px}
+.kredit a{text-decoration:none}.kredit a:hover b{text-decoration:underline}
 .aturanRingkas ul{list-style:none;margin:5px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12.3px;line-height:1.35;color:var(--ink)}
 .aturanRingkas li{display:flex;gap:6px;align-items:flex-start}
 .cek{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:13px;color:var(--muted);cursor:pointer;line-height:1.4}
@@ -247,14 +250,14 @@ body.ujian #watermark{display:block}
         <input id="inNim" type="text" inputmode="numeric" autocomplete="off" placeholder="NIM" aria-label="NIM">
         <input id="inToken" type="text" autocomplete="off" autocapitalize="characters" placeholder="Token ujian" aria-label="Token ujian">
         <div class="aturanRingkas">
-          <div class="ja">Aturan ujian</div>
+          <div class="ja"><span>Aturan ujian</span><span class="auto"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Semua kecurangan terdeteksi otomatis</span></div>
           <ul>
-            <li><span>🖥️</span><span>Wajib mode layar penuh</span></li>
-            <li><span>🔀</span><span>Dilarang pindah tab/aplikasi</span></li>
-            <li><span>📋</span><span>Copy, paste, klik kanan diblokir</span></li>
-            <li><span>📸</span><span>Screenshot terdeteksi & dicatat</span></li>
-            <li><span>📷</span><span>Wajah harus terlihat di kamera</span></li>
-            <li><span>⚠️</span><span>Batas pelanggaran = dikumpulkan otomatis</span></li>
+            <li><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><span>Wajib mode layar penuh</span></li>
+            <li><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M9 5v4"/></svg></i><span>Dilarang pindah tab/aplikasi</span></li>
+            <li><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></i><span>Copy, paste, klik kanan diblokir</span></li>
+            <li><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/></svg></i><span>Screenshot terdeteksi & dicatat</span></li>
+            <li><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/></svg></i><span>Wajah harus terlihat di kamera</span></li>
+            <li><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg></i><span>Batas pelanggaran = dikumpulkan otomatis</span></li>
           </ul>
         </div>
         <label class="cek"><input type="checkbox" id="cek1"><span>Saya setuju kamera aktif dan foto diambil untuk pengawasan ujian ini.</span></label>
@@ -281,7 +284,7 @@ body.ujian #watermark{display:block}
       </div>
     </div>
   </div>
-  <div class="kredit masukKaki">Developed by <b>Yanis Mawardinur</b></div>
+  <div class="kredit masukKaki">Developed by <a href="https://scholar.google.com/citations?user=Ek9rvigAAAAJ&hl=en" target="_blank" rel="noopener"><b>Yanis Mawardinur</b></a></div>
 </div>
 
 <!-- ===================== LAYAR UJIAN ===================== -->
@@ -327,7 +330,7 @@ body.ujian #watermark{display:block}
       <button id="btnUlangKirim" style="display:none">Coba kirim lagi</button>
     </div>
   </div>
-  <div class="kredit">Developed by <b>Yanis Mawardinur</b></div>
+  <div class="kredit">Developed by <a href="https://scholar.google.com/citations?user=Ek9rvigAAAAJ&hl=en" target="_blank" rel="noopener"><b>Yanis Mawardinur</b></a></div>
 </div>
 
 <!-- ===================== OVERLAY ===================== -->
