@@ -709,7 +709,7 @@ self.onmessage = async (e) => {
 };`;
 let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
 // Ambang penyimpangan dari posisi awal peserta (dikalibrasi otomatis di awal ujian)
-const AMBANG = { yaw: 0.30, pitch: 0.22, nunduk: 0.12, nundukMata: 0.07, mataTambah: 0.15, bawah: 0.28, samping: 0.40, pejam: 0.55, kelopakPejam: 0.45, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
+const AMBANG = { yaw: 0.18, tolehMata: 0.09, pitch: 0.22, nunduk: 0.12, nundukMata: 0.07, mataTambah: 0.15, bawah: 0.28, samping: 0.30, pejam: 0.55, kelopakPejam: 0.45, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
 const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0, normalSejak: 0 };
 function muatWajah() {
   try {
@@ -761,6 +761,7 @@ function prosesWajah(w, t) {
   const turun = f.pitch - W.base.pitch;   // positif = kepala turun
   const sebab = [];
   if (dy > AMBANG.yaw) sebab.push('menoleh');
+  else if (dy > AMBANG.tolehMata && ds > AMBANG.mataTambah) sebab.push('kepala & mata ke samping');
   if (turun > AMBANG.nunduk) sebab.push('menunduk');
   else if (turun < -AMBANG.pitch) sebab.push('mendongak');
   else if (turun > AMBANG.nundukMata && db > AMBANG.mataTambah) sebab.push('kepala & mata ke bawah');
@@ -820,13 +821,13 @@ function debugPanel() {
     <div style="font:700 13px system-ui;margin-bottom:6px">Alat uji deteksi mata</div>
     <div id="dbgNilai">menunggu wajah…</div>
     <div id="dbgArah" style="margin:8px 0;padding:8px;border-radius:8px;background:#1c2d47;font:600 13px system-ui;min-height:20px"></div>
-    <button id="dbgMulai" style="width:100%;padding:8px;font:600 13px system-ui;border-radius:8px;border:0;background:#3b8cff;color:#fff;cursor:pointer">Mulai rekam uji (24 detik, ada bunyi bip)</button>
+    <button id="dbgMulai" style="width:100%;padding:8px;font:600 13px system-ui;border-radius:8px;border:0;background:#3b8cff;color:#fff;cursor:pointer">Mulai rekam uji (30 detik, ada bunyi bip)</button>
     <textarea id="dbgHasil" readonly style="display:none;width:100%;height:120px;margin-top:8px;font:11px ui-monospace,monospace;border-radius:6px;padding:6px"></textarea>
   </div>`);
   dbgEl = document.getElementById('dbg');
   document.getElementById('dbgMulai').onclick = debugMulai;
 }
-const DBG_FASE = [['layar', 'Tatap layar seperti biasa', 6000], ['lirik', 'Lirik ke pangkuan / meja, kepala tetap tegak', 6000],
+const DBG_FASE = [['layar', 'Tatap layar seperti biasa', 6000], ['lirik', 'Lirik ke pangkuan / meja, kepala tetap tegak', 6000], ['toleh', 'Menoleh ke kanan atau kiri', 6000],
                   ['pejam', 'PEJAMKAN MATA sampai bunyi bip berikutnya', 6000], ['nunduk', 'Menunduk (kepala turun)', 6000]];
 let dbgAudio = null, dbgFaseKe = -1;
 function bip(n = 1) {
@@ -854,18 +855,18 @@ function debugTerima(w) {
   for (const fz of DBG_FASE) { if (t < acc + fz[2]) { fase = fz; break; } acc += fz[2]; }
   const arah = document.getElementById('dbgArah');
   if (!fase) {
-    const B0 = W.base || {}; const baris = ['fase   kedip lirikB bawah irisY kelop pitch'];
+    const B0 = W.base || {}; const baris = ['fase   kedip lirikB bawah irisY kelop pitch  yaw'];
     for (const [k] of DBG_FASE) {
       const d = dbgRekam.data[k] || [];
       const med = key => { const v = d.map(x => x[key]).sort((a, b) => a - b); return v.length ? r2(v[v.length >> 1]) : ' –  '; };
-      baris.push(`${k.padEnd(6)} ${med('pejam')}  ${med('lirikBawah')}  ${med('bawah')} ${med('irisY')} ${med('kelopak')} ${med('pitch')}  n=${d.length}`);
+      baris.push(`${k.padEnd(6)} ${med('pejam')}  ${med('lirikBawah')}  ${med('bawah')} ${med('irisY')} ${med('kelopak')} ${med('pitch')} ${med('yaw')}  n=${d.length}`);
       if (k === 'nunduk') baris.push(`awal   kelopak ${B0.kelopak != null ? r2(B0.kelopak) : '–'} pitch ${B0.pitch != null ? r2(B0.pitch) : '–'} bawah ${B0.bawah != null ? r2(B0.bawah) : '–'}`);
     }
     const h = document.getElementById('dbgHasil'); h.value = baris.join('\n'); h.style.display = 'block';
     arah.textContent = 'Selesai. Kirim angka di bawah ini ke Claude (salin atau foto).';
     document.getElementById('dbgMulai').disabled = false; dbgRekam = null; bip(3); return;
   }
-  const ke = DBG_FASE.indexOf(fase); if (ke !== dbgFaseKe) { if (dbgFaseKe >= 0) bip(ke === 2 ? 2 : 1); dbgFaseKe = ke; }
+  const ke = DBG_FASE.indexOf(fase); if (ke !== dbgFaseKe) { if (dbgFaseKe >= 0) bip(ke === 3 ? 2 : 1); dbgFaseKe = ke; }
   const sisa = Math.ceil((acc + fase[2] - t) / 1000);
   arah.textContent = fase[1] + ' … ' + sisa;
   if (f && t - acc > 1200) (dbgRekam.data[fase[0]] = dbgRekam.data[fase[0]] || []).push(f);   // abaikan 1,2 dtk awal tiap fase
