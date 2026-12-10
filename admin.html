@@ -161,6 +161,7 @@ td input{padding:6px 9px}
       <form id="fLogin">
         <input id="lUser" placeholder="NIP atau email" autocomplete="username">
         <input id="lPass" type="password" placeholder="Password" autocomplete="current-password">
+        <label class="sw" style="margin:0 0 12px;font-weight:500"><input type="checkbox" onchange="$('lPass').type=this.checked?'text':'password'"><i></i>Tampilkan password</label>
         <button type="submit" id="btnLogin">Masuk</button>
         <div id="lErr" class="err"></div>
       </form>
@@ -308,7 +309,9 @@ td input{padding:6px 9px}
 <div class="overlay" id="mPass"><div class="card">
   <h2>Ganti password</h2>
   <label class="f">Password lama</label><input id="pwLama" type="password" style="margin-bottom:10px">
-  <label class="f">Password baru (minimal 6 karakter)</label><input id="pwBaru" type="password">
+  <label class="f">Password baru (minimal 6 karakter)</label><input id="pwBaru" type="password" style="margin-bottom:10px">
+  <label class="f">Ulangi password baru</label><input id="pwUlang" type="password">
+  <label class="sw" style="margin-top:10px;font-weight:500"><input type="checkbox" onchange="['pwLama','pwBaru','pwUlang'].forEach(i=>$(i).type=this.checked?'text':'password')"><i></i>Tampilkan password</label>
   <div class="err" id="pwErr"></div>
   <div class="aksiModal"><button class="sek" onclick="tutupModal('mPass')">Batal</button><button onclick="gantiPw()">Simpan</button></div>
 </div></div>
@@ -672,7 +675,8 @@ async function simpanDosen() {
 }
 async function gantiPw() {
   $('pwErr').textContent = '';
-  try { await api('a_password', { lama: $('pwLama').value, baru: $('pwBaru').value }); tutupModal('mPass'); $('pwLama').value = $('pwBaru').value = ''; toast('Password diganti'); }
+  if ($('pwBaru').value !== $('pwUlang').value) { $('pwErr').textContent = 'Password baru dan ulangannya tidak sama.'; return; }
+  try { await api('a_password', { lama: $('pwLama').value, baru: $('pwBaru').value }); tutupModal('mPass'); $('pwLama').value = $('pwBaru').value = $('pwUlang').value = ''; toast('Password diganti. Gunakan password baru saat masuk berikutnya.'); }
   catch (e) { $('pwErr').textContent = e.message; }
 }
 
