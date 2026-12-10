@@ -302,7 +302,8 @@ td input{padding:6px 9px}
     <!-- Hasil -->
     <section id="tHasil" class="hidden">
       <div class="ringkas" id="hRingkas" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
-      <div class="toolbar"><b>Rekap nilai</b><div class="sp"></div><button class="sek kecil" onclick="muatHasil()">Segarkan</button><a id="hSheet" target="_blank" rel="noopener"><button class="sek kecil">Buka di Google Sheet</button></a><button class="kecil" onclick="unduhHasil()">Unduh Excel</button></div>
+      <div class="toolbar"><b>Rekap nilai</b><div class="sp"></div><button class="sek kecil" onclick="muatHasil()">Segarkan</button><a id="hSheet" target="_blank" rel="noopener"><button class="sek kecil">Buka di Google Sheet</button></a><button class="kecil" onclick="unduhHasil()">Unduh Excel</button><button class="sek kecil" onclick="hapusHasil()" style="color:var(--bad)">Hapus semua hasil</button></div>
+      <p class="muted" style="margin:0 0 10px">Menghapus hasil juga menghapus sesi ujiannya, sehingga mahasiswa dapat mengerjakan ulang dengan NIM dan token yang sama. Catatan pelanggaran dan foto bukti tetap tersimpan.</p>
       <div class="card" style="padding:0;overflow:hidden"><div class="tblWrap" style="border:0;border-radius:0"><table id="hTabel"></table></div></div>
     </section>
   </div>
@@ -653,9 +654,23 @@ async function muatHasil() {
     $('hRingkas').innerHTML = [['Mengumpulkan', r.rows.length], ['Rata-rata nilai PG', rata], ['Tertinggi', nilai.length ? Math.max(...nilai) : '–'], ['Terendah', nilai.length ? Math.min(...nilai) : '–']]
       .map(([a, b]) => `<div class="card"><b>${b}</b><span>${a}</span></div>`).join('');
     const tampil = [1, 2, 7, 8, 9, 10, iN, 6];
-    $('hTabel').innerHTML = `<thead><tr>${tampil.map(i => `<th>${esc(r.header[i])}</th>`).join('')}</tr></thead><tbody>` +
-      r.rows.map(x => `<tr>${tampil.map(i => `<td>${esc(x[i])}</td>`).join('')}</tr>`).join('') + '</tbody>';
+    $('hTabel').innerHTML = `<thead><tr>${tampil.map(i => `<th>${esc(r.header[i])}</th>`).join('')}<th></th></tr></thead><tbody>` +
+      r.rows.map((x, k) => `<tr>${tampil.map(i => `<td>${esc(x[i])}</td>`).join('')}<td style="text-align:right"><button class="sek kecil" style="color:var(--bad)" onclick="hapusHasil(${k})" aria-label="Hapus hasil ${esc(x[1])}">Hapus</button></td></tr>`).join('') + '</tbody>';
   } catch (e) { toast(e.message, 1); }
+}
+function hapusHasil(k) {
+  if (!hasilData || !hasilData.rows.length) return toast('Belum ada hasil untuk dihapus', 1);
+  const satu = typeof k === 'number', x = satu ? hasilData.rows[k] : null;
+  const judul = satu ? 'Hapus hasil ' + x[2] + ' (' + x[1] + ')?' : 'Hapus semua ' + hasilData.rows.length + ' hasil?';
+  const isi = (satu ? 'Nilai dan sesi ujian mahasiswa ini' : 'Semua nilai dan sesi ujian') + ' akan dihapus permanen, sehingga ' +
+    (satu ? 'ia' : 'mahasiswa') + ' dapat mengerjakan ulang dengan NIM dan token yang sama. Catatan pelanggaran dan foto bukti tetap tersimpan. Unduh Excel dulu bila perlu arsip nilai.';
+  konfirmasi(judul, isi, async () => {
+    try {
+      const r = await api('a_hapusHasil', satu ? { kode: st.cur.kode, nim: x[1] } : { kode: st.cur.kode, semua: true });
+      toast(satu ? 'Hasil ' + x[1] + ' dihapus — mahasiswa bisa ujian ulang' : r.hasil + ' hasil dihapus — semua bisa ujian ulang');
+      muatHasil();
+    } catch (e) { toast(e.message, 1); }
+  });
 }
 function unduhHasil() {
   if (!hasilData || !hasilData.rows.length) return toast('Belum ada hasil untuk diunduh', 1);
@@ -733,8 +748,10 @@ async function demoApi(b) {
       const sesi = p.slice(0, 3).map((x, i) => ({ nim:x.nim, nama:x.nama, status: i === 2 ? 'SELESAI' : 'AKTIF', soalKe: i + 1, pelanggaran: [0, 2, 1][i], aktif: t - i * 40000, mulai: t - 600000 }));
       return { ok:true, sesi, nPeserta: p.length, nSoal:(demo.soal[b.kode] || []).length, log: sesi.length ? [{ waktu:t - 50000, nim:sesi[1].nim, nama:sesi[1].nama, ket:'Pindah tab / aplikasi diminimize', dihitung:true, foto:'https://drive.google.com/' }, { waktu:t - 120000, nim:sesi[1].nim, nama:sesi[1].nama, ket:'Shortcut screenshot (Win/Cmd + Shift)', dihitung:true, foto:'https://drive.google.com/' }, { waktu:t - 200000, nim:sesi[0].nim, nama:sesi[0].nama, ket:'Mencoba paste', dihitung:false, foto:'' }] : [] }; }
     case 'a_hasil': { const p = demo.peserta[b.kode] || []; const header = ['Waktu Kirim','NIM','Nama','Perangkat','Mulai','Selesai','Durasi (menit)','Cara Selesai','Jumlah Pelanggaran','Skor PG','Maks PG','Nilai PG (0-100)','Nilai Esai (isi manual)','Folder Foto'];
-      return { ok:true, header, url:'https://docs.google.com/spreadsheets/', rows: p.slice(2, 5).map((x, i) => ['10/12/2026 10:4' + i, x.nim, x.nama, 'laptop', '', '', String(38 + i * 7), i === 1 ? 'Otomatis: batas pelanggaran tercapai' : 'Dikumpulkan sendiri', String(i), String(2 - (i % 2)), '2', String(100 - (i % 2) * 50), '', '']) }; }
+      demo.hasilHapus = demo.hasilHapus || {}; const hh = demo.hasilHapus[b.kode] || [];
+      return { ok:true, header, url:'https://docs.google.com/spreadsheets/', rows: p.slice(2, 5).filter(x => !hh.includes(x.nim) && !hh.includes('*')).map((x, i) => ['10/12/2026 10:4' + i, x.nim, x.nama, 'laptop', '', '', String(38 + i * 7), i === 1 ? 'Otomatis: batas pelanggaran tercapai' : 'Dikumpulkan sendiri', String(i), String(2 - (i % 2)), '2', String(100 - (i % 2) * 50), '', '']) }; }
     case 'a_reset': return { ok:true };
+    case 'a_hapusHasil': { demo.hasilHapus = demo.hasilHapus || {}; const hh = demo.hasilHapus[b.kode] = demo.hasilHapus[b.kode] || []; hh.push(b.semua ? '*' : b.nim); return { ok:true, hasil: b.semua ? 3 : 1, sesi: 1 }; }
     case 'a_hapus': demo.ujian = demo.ujian.filter(u => u.kode !== b.kode); return { ok:true };
     case 'a_dosenList': return { ok:true, dosen: demo.dosen };
     case 'a_dosenSave': { const d = b.dosen; if (!d.username || !d.nama) return { ok:false, error:'NIP dan nama wajib diisi.' }; const ada = demo.dosen.find(x => x.username === d.username); if (!ada && (d.password || '').length < 6) return { ok:false, error:'Password minimal 6 karakter.' }; if (ada) Object.assign(ada, { nama:d.nama, peran:d.peran, aktif:d.aktif }); else demo.dosen.push({ username:d.username, nama:d.nama, peran:d.peran, aktif:d.aktif }); return { ok:true, dosen: demo.dosen }; }
