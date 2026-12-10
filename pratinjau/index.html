@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SIGAP Exam — Sistem Integritas & Pengawasan Ujian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --biru:#1d6fe0;--biru-tua:#165bbd;--biru-muda:#e8f1fd;--biru-50:#f4f8fe;
+  --bg:#f0f4f9;--ink:#1c2b3e;--muted:#66768a;--line:#dde4ee;--white:#fff;
+  --ok:#1a9b6c;--ok-bg:#e6f6ef;--warn:#a96a00;--warn-bg:#fff4de;--bad:#d23b3b;--bad-bg:#fdecec;
+  --shadow:0 2px 4px rgba(28,43,62,.06),0 10px 28px rgba(28,43,62,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font:15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body.ujian{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.ujian textarea{user-select:text;-webkit-user-select:text}
+.layar{display:none;min-height:100vh;min-height:100dvh}.layar.aktif{display:flex;flex-direction:column}
+h1,h2,h3{margin:0;letter-spacing:-.01em}
+button{font:inherit;font-weight:600;padding:10px 18px;border-radius:8px;border:1px solid var(--biru);background:var(--biru);color:#fff;cursor:pointer;transition:background .15s}
+button:hover:not(:disabled){background:var(--biru-tua)}
+button.sek{background:#fff;color:var(--biru);border-color:var(--line)}
+button.sek:hover:not(:disabled){background:var(--biru-50);border-color:#b9cff0}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.besar{width:100%;padding:12px 18px;font-size:16.5px;font-weight:700}
+.muted{color:var(--muted);font-size:13.5px}
+.err{color:var(--bad);margin-top:8px;min-height:0;white-space:pre-wrap;font-size:13.5px;font-weight:500;text-align:center}
+.err:empty{display:none}
+.ok{color:var(--ok);font-weight:600}
+.card{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:var(--shadow)}
+.kredit{font-size:12.5px;color:var(--muted);text-align:center;padding:14px 16px}
+.kredit b{color:var(--biru);font-weight:700}
+a.link{color:var(--biru);font-weight:600;text-decoration:none;cursor:pointer}
+a.link:hover{text-decoration:underline}
+
+/* ---------- LAYAR MASUK ---------- */
+#layarMasuk{position:relative;overflow:hidden;background:linear-gradient(180deg,#f6f9fe 0%,#eaf1fb 100%)}
+.latar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.masukIsi{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 20px 8px;width:100%}
+.merek{text-align:center}
+.merek .logo{display:inline-flex;align-items:center;gap:12px;color:var(--biru);font-weight:800;font-size:38px;letter-spacing:-.03em;line-height:1}
+.merek .tag{font-size:16px;color:var(--muted);font-weight:500;margin:10px 0 0}
+.duaKartu{display:grid;grid-template-columns:380px 380px;gap:20px;align-items:stretch}
+.formKartu{padding:18px 18px 16px;display:flex;flex-direction:column;background:rgba(255,255,255,.96)}
+.formKartu .judulK{font-size:17px;font-weight:800;margin-bottom:12px}
+.formKartu input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;margin-bottom:10px;background:#fff}
+.formKartu input[type=text]:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(29,111,224,.14)}
+.aturanRingkas{background:var(--biru-50);border:1px solid var(--biru-muda);border-radius:8px;padding:9px 12px;margin:0 0 8px}
+.aturanRingkas .ja{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 8px;font-size:12.5px;font-weight:700;color:var(--biru-tua)}
+.aturanRingkas .auto{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--ok)}
+.aturanRingkas li i{flex:none;display:grid;place-items:center;width:16px;height:16px;color:var(--biru);margin-top:1px}
+.kredit a{text-decoration:none}.kredit a:hover b{text-decoration:underline}
+.aturanRingkas ul{list-style:none;margin:5px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12.3px;line-height:1.35;color:var(--ink)}
+.aturanRingkas li{display:flex;gap:6px;align-items:flex-start}
+.cek{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:13px;color:var(--muted);cursor:pointer;line-height:1.4}
+.cek input{margin-top:1px;width:16px;height:16px;flex:none;accent-color:var(--biru)}
+#btnMulai{margin-top:auto}
+.garis{height:1px;background:var(--line);margin:14px 0 12px}
+.bawahKartu{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+#infoPerangkat{color:var(--muted);font-size:12.5px;text-align:right}
+.kamKartu{padding:18px;display:flex;flex-direction:column;gap:12px;background:rgba(255,255,255,.96)}
+.kamKartu .judulK{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:800}
+.kamLayar{position:relative;flex:1;min-height:210px;border-radius:10px;overflow:hidden;background:linear-gradient(160deg,#e4ecf8,#d3e0f3)}
+#preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.kamKosong{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#7d91ad;font-size:13px;padding:16px}
+.kamKosong svg{display:block;margin:0 auto 8px}
+.kamLayar.hidup .kamKosong{display:none}
+.kamLayar.hidup::after{content:"";position:absolute;inset:14% 26%;border:2px dashed rgba(255,255,255,.75);border-radius:48%;pointer-events:none}
+#btnKamera{width:100%}
+#stKamera{font-size:12.5px;font-weight:600}
+.masukKaki{position:relative;z-index:1;padding:8px 16px 14px}
+
+/* ---------- LAYAR UJIAN ---------- */
+.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 6px rgba(28,43,62,.05)}
+.topIn{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.top .judul{flex:1 1 240px;min-width:0}
+.top .judul .j{font-weight:700;font-size:15px;color:var(--biru);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .judul .p{font-size:12.5px;color:var(--muted)}
+.pill{padding:5px 12px;border-radius:999px;background:var(--biru-50);border:1px solid var(--biru-muda);white-space:nowrap;font-size:13px;font-weight:600;color:var(--biru-tua);font-variant-numeric:tabular-nums}
+.pill.merah{background:var(--bad-bg);border-color:#f6caca;color:var(--bad)}.pill.kuning{background:var(--warn-bg);border-color:#f5dfb0;color:var(--warn)}.pill.hijau{background:var(--ok-bg);border-color:#c5eadb;color:var(--ok)}
+.prog{height:3px;background:var(--biru-muda)}
+.prog i{display:block;height:100%;width:0;background:var(--biru);transition:width .3s}
+.isiUjian{flex:1;width:100%;max-width:1060px;margin:0 auto;padding:26px 20px 40px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+.kolomSoal{min-width:0}
+.sisiKanan{position:sticky;top:80px;display:flex;flex-direction:column;gap:14px}
+.kamUjian{padding:14px;display:flex;flex-direction:column;gap:8px}
+.kamUjianJudul{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
+.kamUjian .ket{font-size:12px;color:var(--muted)}
+#soalBox{transition:filter .08s;padding:26px}
+body.tersamar #soalBox,body.tersamar .top{filter:blur(16px)}
+.nomor{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.nomor .badge{background:var(--biru-muda);color:var(--biru-tua);font-weight:700;font-size:13px;padding:3px 12px;border-radius:999px}
+#noSoal{font-size:13px;color:var(--muted)}
+.teks{white-space:pre-wrap;font-size:17.5px;font-weight:600;line-height:1.55}
+.gbr{max-width:100%;margin-top:14px;border-radius:8px;pointer-events:none;display:none;border:1px solid var(--line)}
+#jawabBox{margin-top:18px}
+.opsi{display:flex;gap:14px;align-items:center;padding:13px 15px;border:1px solid var(--line);border-radius:10px;margin:9px 0;cursor:pointer;background:#fff;transition:border-color .12s,background .12s}
+.opsi:hover{border-color:#a9c6f0;background:var(--biru-50)}
+.opsi b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--biru-50);color:var(--biru);font-size:13.5px;border:1px solid var(--biru-muda)}
+.opsi.pilih{border-color:var(--biru);background:var(--biru-50)}
+.opsi.pilih b{background:var(--biru);color:#fff;border-color:var(--biru)}
+textarea{width:100%;min-height:200px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical}
+textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(29,111,224,.14)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+#gridBox{padding:14px}
+.grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.grid button{padding:6px 0;width:40px;background:#fff;color:var(--ink);border-color:var(--line);font-weight:600}
+.grid button.isi{background:var(--biru-muda);border-color:var(--biru);color:var(--biru-tua)}.grid button.ini{outline:2px solid var(--biru);outline-offset:1px}
+#ketNav{margin-top:12px;text-align:center}
+#kamKecil{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#dfe7f2;transform:scaleX(-1);display:block}
+#rec{font-size:10.5px;font-weight:700;color:#fff;background:var(--bad);padding:1px 7px;border-radius:5px;letter-spacing:.04em}
+#watermark{display:none!important}
+
+/* ---------- SELESAI & OVERLAY ---------- */
+.tengah{flex:1;display:grid;place-items:center;padding:24px}
+.hasilCard{max-width:460px;width:100%;text-align:center;padding:34px 26px}
+.ikon{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px;font-size:30px;background:var(--biru-muda);color:var(--biru)}
+.ikon.ok{background:var(--ok-bg);color:var(--ok)}.ikon.warn{background:var(--warn-bg);color:var(--warn)}.ikon.bad{background:var(--bad-bg);color:var(--bad)}
+#sJudul{font-size:22px;font-weight:800;margin-bottom:6px}
+.skor{font-size:54px;font-weight:800;color:var(--biru);line-height:1;margin:16px 0 6px;font-variant-numeric:tabular-nums}
+.overlay{position:fixed;inset:0;background:rgba(28,43,62,.55);backdrop-filter:blur(4px);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+.overlay.aktif{display:flex}
+.overlay .card{max-width:440px;width:100%;text-align:center;padding:28px 24px}
+.overlay h2{font-size:19px;font-weight:800;margin-bottom:6px}
+.overlay ul{text-align:left;font-size:14px;background:var(--warn-bg);border-radius:8px;padding:12px 12px 12px 30px;margin:14px 0}
+.overlay ul.aturan{background:var(--biru-50);color:var(--ink)}
+.overlay ul.aturan li{margin:4px 0}
+.overlay .aksi{display:flex;gap:10px;justify-content:center;margin-top:18px}
+.spinner{width:34px;height:34px;border:4px solid var(--biru-muda);border-top-color:var(--biru);border-radius:50%;margin:0 auto 14px;animation:putar .8s linear infinite}
+@keyframes putar{to{transform:rotate(360deg)}}
+
+@media (max-width:860px){
+  .masukIsi{gap:12px;padding:12px 12px 4px;justify-content:flex-start}
+  .merek .logo{font-size:28px}
+  .merek .logo svg{width:32px;height:32px}
+  .merek .tag{font-size:13.5px;margin-top:6px}
+  .duaKartu{grid-template-columns:1fr;gap:10px;width:100%;max-width:420px}
+  .kamKartu{order:-1;padding:12px;gap:8px;flex-direction:row;align-items:stretch}
+  .kamKartu .judulK{display:none}
+  .kamLayar{flex:0 0 46%;min-height:0;aspect-ratio:4/3}
+  .kamSisi{display:flex;flex-direction:column;justify-content:center;gap:6px;flex:1}
+  .kamKosong svg{display:none}
+  .formKartu{padding:14px}
+  .formKartu .judulK{display:none}
+  .formKartu input[type=text]{padding:11px 12px;margin-bottom:8px}
+  #btnMulai{margin-top:8px}
+  .garis{margin:10px 0 8px}
+  .masukKaki{padding:4px 16px 10px}
+  .topIn{padding:8px 12px}
+  .isiUjian{grid-template-columns:1fr;padding:12px 12px 40px;gap:12px}
+  .sisiKanan{position:static;order:-1}
+  .kamUjian{flex-direction:row;align-items:center;padding:8px;gap:12px}
+  #kamKecil{width:112px;flex:none}
+  .kamTeks{flex:1}
+  .kamUjianJudul{font-size:13px;gap:8px;justify-content:flex-start}
+  #soalBox{padding:18px}
+  .teks{font-size:16.5px}
+}
+@media (max-height:720px) and (max-width:860px){
+  .merek .tag{display:none}
+  .masukIsi{gap:8px;padding-top:8px}
+  .merek .logo{font-size:24px}
+  .merek .logo svg{width:28px;height:28px}
+  .kamKartu{padding:8px}
+  .kamLayar{flex-basis:40%}
+  .kamSisi .muted{display:none}
+  .formKartu{padding:12px}
+  .formKartu input[type=text]{padding:9px 12px;margin-bottom:6px}
+  .aturanRingkas{padding:7px 10px;margin-bottom:4px}
+  .aturanRingkas ul{font-size:11.8px;gap:2px 8px}
+  .cek{margin:4px 0;font-size:12.5px}
+  .garis{margin:8px 0 6px}
+  .masukKaki{padding:2px 16px 6px}
+}
+@media (min-width:861px) and (max-height:700px){
+  .merek .tag{display:none}
+  .masukIsi{gap:12px;padding-top:12px}
+  .merek .logo{font-size:30px}
+  .merek .logo svg{width:34px;height:34px}
+  .formKartu,.kamKartu{padding:14px}
+  .formKartu .judulK{margin-bottom:8px}
+  .formKartu input[type=text]{padding:10px 12px;margin-bottom:8px}
+  .cek{margin:4px 0}
+  .garis{margin:10px 0 8px}
+  .kamLayar{min-height:150px}
+  .masukKaki{padding:4px 16px 8px}
+}
+@media print{body{display:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===================== LAYAR MASUK ===================== -->
+<div id="layarMasuk" class="layar aktif">
+  <svg class="latar" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="gGedung" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d6fe0" stop-opacity=".10"/><stop offset="1" stop-color="#1d6fe0" stop-opacity=".04"/></linearGradient>
+      <g id="toga"><path d="M0 8 L22 0 L44 8 L22 16 Z" /><path d="M10 12 v8 c0 3 6 5 12 5 s12-2 12-5 v-8" fill="none" stroke-width="2.5"/><path d="M40 9 v10" fill="none" stroke-width="2"/></g>
+      <g id="buku"><rect x="0" y="0" width="34" height="26" rx="3"/><path d="M17 0 v26" fill="none" stroke="#fff" stroke-width="2"/></g>
+    </defs>
+    <!-- bukit lembut -->
+    <path d="M0 760 C 240 700, 420 730, 620 745 S 1040 700, 1440 735 L1440 900 L0 900 Z" fill="#1d6fe0" fill-opacity=".05"/>
+    <path d="M0 820 C 300 780, 600 800, 900 810 S 1300 790, 1440 805 L1440 900 L0 900 Z" fill="#1d6fe0" fill-opacity=".06"/>
+    <!-- gedung universitas -->
+    <g fill="url(#gGedung)">
+      <path d="M720 430 a70 70 0 0 1 70 70 h-140 a70 70 0 0 1 70 -70 z"/>
+      <rect x="716" y="392" width="8" height="40"/>
+      <path d="M480 560 L720 480 L960 560 Z"/>
+      <rect x="470" y="560" width="500" height="18"/>
+      <rect x="500" y="578" width="26" height="170"/><rect x="566" y="578" width="26" height="170"/><rect x="632" y="578" width="26" height="170"/>
+      <rect x="782" y="578" width="26" height="170"/><rect x="848" y="578" width="26" height="170"/><rect x="914" y="578" width="26" height="170"/>
+      <rect x="690" y="640" width="60" height="108" rx="30"/>
+      <rect x="460" y="748" width="520" height="14"/><rect x="440" y="762" width="560" height="14"/><rect x="420" y="776" width="600" height="14"/>
+      <rect x="250" y="640" width="190" height="150"/><rect x="1000" y="640" width="190" height="150"/>
+      <path d="M240 640 L345 595 L450 640 Z"/><path d="M990 640 L1095 595 L1200 640 Z"/>
+    </g>
+    <g fill="#f6f9fe" fill-opacity=".9">
+      <rect x="275" y="665" width="28" height="36" rx="3"/><rect x="331" y="665" width="28" height="36" rx="3"/><rect x="387" y="665" width="28" height="36" rx="3"/>
+      <rect x="275" y="725" width="28" height="36" rx="3"/><rect x="331" y="725" width="28" height="36" rx="3"/><rect x="387" y="725" width="28" height="36" rx="3"/>
+      <rect x="1025" y="665" width="28" height="36" rx="3"/><rect x="1081" y="665" width="28" height="36" rx="3"/><rect x="1137" y="665" width="28" height="36" rx="3"/>
+      <rect x="1025" y="725" width="28" height="36" rx="3"/><rect x="1081" y="725" width="28" height="36" rx="3"/><rect x="1137" y="725" width="28" height="36" rx="3"/>
+    </g>
+    <!-- ikon pendidikan melayang -->
+    <g fill="#1d6fe0" stroke="#1d6fe0" fill-opacity=".09" stroke-opacity=".12">
+      <use href="#toga" transform="translate(120 140) rotate(-12)"/>
+      <use href="#toga" transform="translate(1250 110) rotate(10) scale(1.2)"/>
+      <use href="#toga" transform="translate(1320 470) rotate(-8) scale(.8)"/>
+      <use href="#toga" transform="translate(70 480) rotate(14) scale(.9)"/>
+      <use href="#buku" transform="translate(300 90) rotate(8)"/>
+      <use href="#buku" transform="translate(1100 300) rotate(-10) scale(.9)"/>
+      <use href="#buku" transform="translate(180 330) rotate(-6) scale(.8)"/>
+      <circle cx="1380" cy="260" r="8"/><circle cx="40" cy="250" r="6"/><circle cx="980" cy="90" r="7"/><circle cx="420" cy="210" r="5"/>
+    </g>
+    <g fill="none" stroke="#1d6fe0" stroke-opacity=".10" stroke-width="2">
+      <ellipse cx="1200" cy="560" rx="34" ry="12"/><ellipse cx="1200" cy="560" rx="34" ry="12" transform="rotate(60 1200 560)"/><ellipse cx="1200" cy="560" rx="34" ry="12" transform="rotate(120 1200 560)"/>
+      <path d="M90 620 l40 -60 l40 60 z"/><path d="M1290 650 h60 M1320 620 v60"/>
+    </g>
+  </svg>
+
+  <div class="masukIsi">
+    <div class="merek">
+      <div class="logo">
+        <svg width="44" height="44" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1d6fe0"/><path d="M18 7l9 3.6v6.2c0 5.6-3.8 9.9-9 11.2-5.2-1.3-9-5.6-9-11.2v-6.2L18 7z" fill="#fff"/><path d="M14 18.2l3 3 5.4-5.6" stroke="#1d6fe0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span><b style="font-weight:800">SIGAP</b><span style="font-weight:500;color:var(--ink)"> Exam</span></span>
+      </div>
+      <p class="tag">Sistem Integritas &amp; Pengawasan Ujian. Kerjakan dengan jujur dan tenang; jawaban tersimpan otomatis.</p>
+    </div>
+
+    <div class="duaKartu">
+      <div class="card formKartu">
+        <div class="judulK">Masuk ujian</div>
+        <input id="inNim" type="text" inputmode="numeric" autocomplete="off" placeholder="NIM" aria-label="NIM">
+        <input id="inToken" type="text" autocomplete="off" autocapitalize="characters" placeholder="Token ujian" aria-label="Token ujian">
+        <div class="aturanRingkas">
+          <div class="ja"><span>Aturan ujian</span><span class="auto"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Semua kecurangan terdeteksi otomatis</span></div>
+          <ul>
+            <li><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><span>Wajib mode layar penuh</span></li>
+            <li><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M9 5v4"/></svg></i><span>Dilarang pindah tab/aplikasi</span></li>
+            <li><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></i><span>Copy, paste, klik kanan diblokir</span></li>
+            <li><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/></svg></i><span>Screenshot terdeteksi & dicatat</span></li>
+            <li><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/></svg></i><span>Wajah harus terlihat di kamera</span></li>
+            <li><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg></i><span>Batas pelanggaran = dikumpulkan otomatis</span></li>
+          </ul>
+        </div>
+        <label class="cek"><input type="checkbox" id="cek1"><span>Saya setuju kamera aktif dan foto diambil untuk pengawasan ujian ini.</span></label>
+        <label class="cek"><input type="checkbox" id="cek2"><span>Saya akan mengerjakan ujian secara jujur dan mandiri.</span></label>
+        <button id="btnMulai" class="besar" disabled>Mulai Ujian</button>
+        <div id="errMasuk" class="err"></div>
+        <div class="garis"></div>
+        <div class="bawahKartu">
+          <a class="link" onclick="document.getElementById('ovAturan').classList.add('aktif')">Aturan lengkap</a>
+          <span id="infoPerangkat"></span>
+        </div>
+      </div>
+
+      <div class="card kamKartu">
+        <div class="judulK">Kamera pengawas <span id="stKamera"></span></div>
+        <div class="kamLayar" id="kamLayar">
+          <video id="preview" autoplay muted playsinline></video>
+          <div class="kamKosong"><div><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7d91ad" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>Kamera belum aktif</div></div>
+        </div>
+        <div class="kamSisi">
+          <button id="btnKamera" class="sek">Aktifkan kamera</button>
+          <div class="muted" style="font-size:12.5px;text-align:center">Pastikan wajah terlihat jelas di dalam bingkai.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="kredit masukKaki">Developed by <a href="https://scholar.google.com/citations?user=Ek9rvigAAAAJ&hl=en" target="_blank" rel="noopener"><b>Yanis Mawardinur</b></a></div>
+</div>
+
+<!-- ===================== LAYAR UJIAN ===================== -->
+<div id="layarUjian" class="layar">
+  <header class="top">
+    <div class="topIn">
+      <div class="judul"><div class="j" id="tJudul">Ujian</div><div class="p" id="tPeserta"></div></div>
+      <span class="pill" id="tWaktu">--:--</span>
+      <span class="pill" id="tWaktuSoal" style="display:none"></span>
+      <span class="pill hijau" id="tPel">Pelanggaran 0</span>
+      <span class="pill" id="tSimpan">Tersimpan</span>
+    </div>
+    <div class="prog"><i id="progBar"></i></div>
+  </header>
+  <main class="isiUjian">
+    <div class="kolomSoal">
+    <div class="card" id="soalBox">
+      <div class="nomor"><span class="badge" id="badgeNo">Soal 1</span><span id="noSoal"></span></div>
+      <div class="teks" id="teks"></div>
+      <img class="gbr" id="gbr" alt="" draggable="false">
+      <div id="jawabBox"></div>
+      <div class="nav">
+        <button class="sek" id="btnPrev">← Sebelumnya</button>
+        <button id="btnNext">Berikutnya →</button>
+      </div>
+    </div>
+    <div class="muted" id="ketNav"></div>
+    </div>
+    <aside class="sisiKanan">
+      <div class="card kamUjian">
+        <video id="kamKecil" autoplay muted playsinline></video>
+        <div class="kamTeks"><div class="kamUjianJudul"><span>Kamera pengawas</span><span id="rec">● REC</span></div><div class="ket">Pastikan wajah tetap terlihat.</div></div>
+      </div>
+      <div class="card" id="gridBox" style="display:none">
+        <div class="muted">Navigasi soal</div>
+        <div class="grid" id="grid"></div>
+      </div>
+    </aside>
+  </main>
+  <div class="kredit">Developed by <b>Yanis Mawardinur</b></div>
+</div>
+
+<!-- ===================== LAYAR SELESAI ===================== -->
+<div id="layarSelesai" class="layar">
+  <div class="tengah">
+    <div class="card hasilCard">
+      <div class="ikon ok" id="sIkon">✓</div>
+      <h1 id="sJudul">Jawaban terkirim</h1>
+      <div class="skor" id="sSkor" style="display:none"></div>
+      <p id="sIsi" class="muted"></p>
+      <button id="btnUlangKirim" style="display:none">Coba kirim lagi</button>
+    </div>
+  </div>
+  <div class="kredit">Developed by <a href="https://scholar.google.com/citations?user=Ek9rvigAAAAJ&hl=en" target="_blank" rel="noopener"><b>Yanis Mawardinur</b></a></div>
+</div>
+
+<!-- ===================== OVERLAY ===================== -->
+<div id="ovAturan" class="overlay"><div class="card">
+  <h2>Aturan ujian</h2>
+  <ul class="aturan">
+    <li>Ujian berjalan dalam mode layar penuh. Keluar dari layar penuh, pindah tab, atau membuka aplikasi lain dicatat sebagai pelanggaran.</li>
+    <li>Copy, paste, klik kanan, dan screenshot diblokir dan dicatat.</li>
+    <li>Wajah harus terlihat di kamera. HP lain dan orang lain di depan kamera terdeteksi otomatis.</li>
+    <li>Menunduk, menoleh, atau melihat ke luar layar terlalu lama tercatat sebagai pelanggaran.</li>
+    <li>Kamera virtual (OBS, ManyCam, dan sejenisnya) tidak diizinkan; gunakan kamera bawaan atau webcam USB.</li>
+    <li>Jika pelanggaran mencapai batas, jawaban dikumpulkan otomatis.</li>
+    <li>Nama dan NIM Anda tampil sebagai tanda air di layar soal.</li>
+  </ul>
+  <button class="besar" onclick="document.getElementById('ovAturan').classList.remove('aktif')">Saya mengerti</button>
+</div></div>
+
+<div id="ovPeringatan" class="overlay"><div class="card">
+  <div class="ikon warn">⚠️</div>
+  <h2>Pelanggaran tercatat</h2>
+  <ul id="pJenis"></ul>
+  <p id="pTotal" style="font-weight:700;margin:0"></p>
+  <p class="muted">Foto dari kamera telah diambil sebagai bukti dan dikirim ke dosen.</p>
+  <button id="btnLanjut" class="besar">Saya mengerti, lanjutkan ujian</button>
+</div></div>
+
+<div id="ovFS" class="overlay"><div class="card">
+  <div class="ikon">⛶</div>
+  <h2>Kembali ke layar penuh</h2>
+  <p class="muted">Ujian hanya bisa dikerjakan dalam mode layar penuh. Keluar dari layar penuh dicatat sebagai pelanggaran.</p>
+  <button id="btnFS" class="besar">Kembali ke layar penuh</button>
+</div></div>
+
+<div id="ovKamera" class="overlay"><div class="card">
+  <div class="ikon bad">📷</div>
+  <h2>Kamera terputus</h2>
+  <p class="muted">Kamera harus menyala selama ujian. Nyalakan kembali untuk melanjutkan. Kejadian ini dicatat.</p>
+  <button id="btnKamera2" class="besar">Nyalakan kamera lagi</button>
+  <div id="errKamera" class="err"></div>
+</div></div>
+
+<div id="ovKonfirmasi" class="overlay"><div class="card">
+  <div class="ikon">📝</div>
+  <h2>Kumpulkan jawaban?</h2>
+  <p id="kIsi" class="muted"></p>
+  <div class="aksi">
+    <button class="sek" id="btnBatal">Periksa lagi</button>
+    <button id="btnYaKumpul">Ya, kumpulkan</button>
+  </div>
+</div></div>
+
+<div id="ovMemuat" class="overlay"><div class="card">
+  <div class="spinner"></div>
+  <p id="mIsi" style="margin:0;font-weight:600">Memuat…</p>
+</div></div>
+
+<div id="watermark"></div>
+
+<script>
+/* =====================================================================
+   TEMPEL URL APLIKASI WEB APPS SCRIPT DI SINI (berakhiran /exec)
+   ===================================================================== */
+const API_URL = 'https://script.google.com/macros/s/AKfycby8RX5JVO-mBc9dFsEpzFXUAwwWje54LeIiSbD_fuIokcB4_-vq_0cAt62WsMTxInEpVw/exec';
+// Mode pratinjau: dibuka dari file di komputer, atau dengan ?demo di alamat. Tidak tersambung ke server.
+const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search);
+
+/* ============================ DASAR ============================ */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const LABEL = {
+  pindah_tab:'Pindah tab / aplikasi diminimize', fokus_hilang:'Jendela ujian kehilangan fokus (membuka aplikasi lain)',
+  printscreen:'Tombol PrintScreen ditekan', shortcut_screenshot:'Shortcut screenshot (Win/Cmd + Shift)',
+  keluar_fullscreen:'Keluar dari layar penuh', split_screen:'Split-screen / jendela diperkecil',
+  kamera_mati:'Kamera dimatikan / terputus', kamera_tertutup:'Kamera tertutup / gelap',
+  peserta_tidak_terlihat:'Peserta tidak terlihat di kamera', orang_lain:'Ada orang lain di depan kamera',
+  hp_terdeteksi:'HP terdeteksi di depan kamera', menunduk_menoleh:'Kepala menunduk/menoleh atau pandangan keluar layar terlalu lama',
+  kamera_virtual:'Kamera virtual (perangkat lunak) terdeteksi'
+};
+const DIHITUNG = Object.keys(LABEL);
+
+const UA = navigator.userAgent;
+const MOBILE = !!((navigator.userAgentData && navigator.userAgentData.mobile) ||
+  /Android|iPhone|iPad|iPod|Mobile/i.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(UA)));
+const PERANGKAT = MOBILE ? (/Android/i.test(UA) ? 'hp_android' : 'hp_ios') : 'laptop';
+const SEB = /SEB/.test(UA) || !!window.SafeExamBrowser;
+const FS_OK = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+
+const S = { aktif:false, sid:'', nim:'', nama:'', soal:[], idx:0, jawaban:{}, offset:0, deadline:0, qStart:0,
+            pel:0, maks:3, bolehKembali:false, snapshot:90, ai:true, pakaiFS:false };
+const now = () => Date.now() + S.offset;
+
+async function api(action, data, tries = 1) {
+  if (DEMO) return demoApi(action, data);
+  if (API_URL.indexOf('http') !== 0) throw Object.assign(new Error('URL Apps Script belum diisi di index.html (API_URL).'), { server:true });
+  let lastErr;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(API_URL, { method:'POST', body: JSON.stringify(Object.assign({ action }, data)) });
+      const j = await r.json();
+      if (!j.ok) throw Object.assign(new Error(j.error || 'Gagal'), { server:true });
+      return j;
+    } catch (e) {
+      lastErr = e;
+      if (e.server) throw e;
+      if (i < tries - 1) await sleep(1500 * (i + 1));
+    }
+  }
+  throw lastErr;
+}
+
+
+/* ============================ MODE PRATINJAU (DEMO) ============================ */
+const DEMO_SOAL = [
+  { id:'1', tipe:'PG', teks:'Satuan percepatan gravitasi yang umum dipakai dalam survei gravitasi adalah…', waktu:0, gambar:'', opsi:[{k:'A',t:'Tesla'},{k:'B',t:'mGal'},{k:'C',t:'Ohm-meter'},{k:'D',t:'Hertz'}] },
+  { id:'2', tipe:'PG', teks:'Koreksi yang memperhitungkan massa batuan antara titik ukur dan bidang datum disebut…', waktu:0, gambar:'', opsi:[{k:'A',t:'Koreksi pasang surut'},{k:'B',t:'Koreksi apungan (drift)'},{k:'C',t:'Koreksi Bouguer'},{k:'D',t:'Koreksi lintang'}] },
+  { id:'3', tipe:'PG', teks:'Anomali Bouguer di daerah pegunungan umumnya bernilai…', waktu:0, gambar:'', opsi:[{k:'A',t:'Positif besar'},{k:'B',t:'Negatif'},{k:'C',t:'Nol'},{k:'D',t:'Tidak dapat ditentukan'}] }
+];
+const DEMO_KUNCI = { '1':'B', '2':'C', '3':'B' };
+let demoPel = 0;
+async function demoApi(action, d) {
+  await sleep(250);
+  if (action === 'start') {
+    if (!d.nim) throw Object.assign(new Error('NIM wajib diisi.'), { server:true });
+    if (String(d.token).toUpperCase() !== 'DEMO') throw Object.assign(new Error('Mode pratinjau: gunakan token DEMO.'), { server:true });
+    return { ok:true, sessionId:'demo', nim:d.nim, nama:'Mahasiswa Contoh', mk:'Metode Gravitasi', judul:'UTS Semester Ganjil 2026', serverNow:Date.now(),
+      deadline:Date.now() + 30 * 60000, qStart:Date.now(), index:0, maks:3, bolehKembali:false, snapshot:90, ai:true, pelanggaran:0, jawaban:{}, questions:DEMO_SOAL };
+  }
+  if (action === 'log') { if ((d.jenis || []).some(j => DIHITUNG.includes(j))) demoPel++; return { ok:true, pelanggaran:demoPel, maks:3, autoSubmit:demoPel >= 3 }; }
+  if (action === 'submit') { let b = 0; Object.keys(DEMO_KUNCI).forEach(k => { if ((d.jawaban || {})[k] === DEMO_KUNCI[k]) b++; }); return { ok:true, tampilkanSkor:true, skor:b, maks:3, nilai:Math.round(b / 3 * 10000) / 100 }; }
+  if (action === 'next') return { ok:true, qStart:Date.now(), index:d.index };
+  return { ok:true };
+}
+
+function tampil(id) { document.querySelectorAll('.layar').forEach(l => l.classList.toggle('aktif', l.id === id)); }
+function overlay(id, on) { $(id).classList.toggle('aktif', !!on); }
+function memuat(teks) { $('mIsi').textContent = teks; overlay('ovMemuat', true); }
+function adaOverlay() { return [...document.querySelectorAll('.overlay.aktif')].length > 0; }
+function inTextarea(el) { return !!(el && el.tagName && /^(TEXTAREA|INPUT)$/.test(el.tagName)); }
+function mmss(ms) { ms = Math.max(0, ms); const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), d = s % 60;
+  return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(d).padStart(2,'0'); }
+function jam() { const d = new Date(now()); return d.toLocaleTimeString('id-ID', { hour12:false }); }
+
+/* ============================ KAMERA ============================ */
+const vid = $('kamKecil');
+let stream = null;
+
+// Kamera virtual (OBS, ManyCam, dll.) bisa menayangkan video rekaman, jadi ditolak.
+const KAMERA_VIRTUAL = /\bobs\b|obs[- ]?virtual|virtual|manycam|snap ?camera|xsplit|camtwist|mmhmm|splitcam|youcam|e2esoft|\bvcam\b|webcamoid|chromacam|altercam|sparkocam|fake ?webcam/i;
+function labelKamera(st) { const t = st && st.getVideoTracks()[0]; return (t && t.label) || ''; }
+async function nyalakanKamera() {
+  const opsi = { width:{ ideal:640 }, height:{ ideal:480 } };
+  let st = await navigator.mediaDevices.getUserMedia({ video:Object.assign({ facingMode:'user' }, opsi), audio:false });
+  if (KAMERA_VIRTUAL.test(labelKamera(st))) {
+    // coba pilih kamera asli lain secara otomatis
+    const virt = labelKamera(st);
+    st.getTracks().forEach(t => t.stop());
+    const asli = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.label && !KAMERA_VIRTUAL.test(d.label));
+    if (!asli.length) throw Object.assign(new Error('virtual'), { virtual: virt });
+    st = await navigator.mediaDevices.getUserMedia({ video:Object.assign({ deviceId:{ exact: asli[0].deviceId } }, opsi), audio:false });
+    if (KAMERA_VIRTUAL.test(labelKamera(st))) { st.getTracks().forEach(t => t.stop()); throw Object.assign(new Error('virtual'), { virtual: virt }); }
+  }
+  S.kameraLabel = labelKamera(st);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = st;
+  vid.srcObject = st; $('preview').srcObject = st;
+  vid.play().catch(() => {}); $('preview').play().catch(() => {});
+  st.getVideoTracks().forEach(t => t.addEventListener('ended', kameraHilang));
+}
+function kameraHidup() { return !!stream && stream.getVideoTracks().some(t => t.readyState === 'live'); }
+
+function kameraHilang() {
+  if (!S.aktif || $('ovKamera').classList.contains('aktif')) return;
+  langgar('kamera_mati');
+  samarkan(true);
+  overlay('ovKamera', true);
+}
+
+function ambilKanvas(w = 240, h = 180) {
+  if (!vid.videoWidth) return null;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.drawImage(vid, 0, 0, w, h);
+  x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, h - 16, w, 16);
+  x.fillStyle = '#fff'; x.font = '11px sans-serif'; x.fillText(jam() + '  ' + S.nim, 4, h - 4);
+  return c;
+}
+
+// Strip foto: [sebelum ...][SAAT][SESUDAH] dalam satu gambar
+function buatStrip(frames, nSebelum) {
+  if (!frames.length) return null;
+  const w = 240, h = 180, c = document.createElement('canvas');
+  c.width = w * frames.length; c.height = h + 18;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  frames.forEach((f, i) => {
+    x.drawImage(f, i * w, 18, w, h);
+    const lbl = i < nSebelum ? 'SEBELUM -' + (nSebelum - i) + 's' : (i === nSebelum ? 'SAAT KEJADIAN' : 'SESUDAH');
+    x.fillStyle = i === nSebelum ? '#b3261e' : '#333'; x.font = 'bold 12px sans-serif';
+    x.fillText(lbl, i * w + 4, 13);
+  });
+  return c.toDataURL('image/jpeg', 0.6);
+}
+
+// Buffer frame 1 detik terakhir (untuk foto "sebelum kejadian")
+const buffer = [];
+setInterval(() => {
+  if (!S.aktif) return;
+  if (!kameraHidup()) { kameraHilang(); return; }
+  if (document.hidden) return;
+  const c = ambilKanvas(); if (!c) return;
+  buffer.push(c); if (buffer.length > 4) buffer.shift();
+}, 1000);
+
+// Deteksi kamera ditutup / gelap
+const kcv = document.createElement('canvas'); kcv.width = 32; kcv.height = 24;
+let gelapN = 0, gelapDicatat = false;
+setInterval(() => {
+  if (!S.aktif || document.hidden || !vid.videoWidth) return;
+  const x = kcv.getContext('2d', { willReadFrequently:true }); x.drawImage(vid, 0, 0, 32, 24);
+  const d = x.getImageData(0, 0, 32, 24).data; let t = 0;
+  for (let i = 0; i < d.length; i += 4) t += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  const b = t / (d.length / 4);
+  if (b < 22) { gelapN++; if (gelapN >= 3 && !gelapDicatat) { gelapDicatat = true; langgar('kamera_tertutup', 'kecerahan ' + Math.round(b)); } }
+  else { gelapN = 0; gelapDicatat = false; }
+}, 2000);
+
+// Foto acak berkala
+function jadwalSnapshot() {
+  const d = S.snapshot * 1000 * (0.5 + Math.random());
+  setTimeout(() => {
+    if (!S.aktif) return;
+    if (!document.hidden) {
+      const c = ambilKanvas(320, 240);
+      if (c) api('snap', { sessionId:S.sid, foto:c.toDataURL('image/jpeg', 0.6) }).catch(() => {});
+    }
+    jadwalSnapshot();
+  }, d);
+}
+
+/* ============================ DETEKSI AI (coco-ssd) ============================ */
+// AI berjalan di Web Worker (jalur terpisah) supaya halaman ujian tidak pernah membeku.
+const AI_WORKER_SRC = `
+let model = null;
+self.onmessage = async (e) => {
+  const d = e.data;
+  if (d.type === 'init') {
+    try {
+      importScripts('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',
+                    'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+      let ok = false;
+      try { ok = await tf.setBackend('webgl'); } catch (_) {}
+      if (!ok) await tf.setBackend('cpu');
+      await tf.ready();
+      model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+      self.postMessage({ type: 'ready', backend: tf.getBackend() });
+    } catch (err) { self.postMessage({ type: 'error', msg: String((err && err.message) || err) }); }
+  } else if (d.type === 'detect' && model) {
+    try {
+      const p = await model.detect(d.img, 10, 0.4);
+      self.postMessage({ type: 'hasil', p: p.map(x => ({ c: x.class, s: x.score })) });
+    } catch (err) { self.postMessage({ type: 'hasil', p: null }); }
+  }
+};`;
+let aiWorker = null, aiSiap = false, aiSibuk = false, aiSibukSejak = 0;
+const aiCv = document.createElement('canvas'); aiCv.width = 320; aiCv.height = 240;
+function muatAI() {
+  try {
+    aiWorker = new Worker(URL.createObjectURL(new Blob([AI_WORKER_SRC], { type:'text/javascript' })));
+    aiWorker.onmessage = e => {
+      const d = e.data;
+      if (d.type === 'ready') { aiSiap = true; }
+      else if (d.type === 'error') { info('ai_tidak_aktif', d.msg); aiWorker.terminate(); aiWorker = null; }
+      else if (d.type === 'hasil') { aiSibuk = false; if (d.p) prosesAI(d.p); }
+    };
+    aiWorker.onerror = e => { info('ai_tidak_aktif', String(e.message || 'worker error')); };
+    aiWorker.postMessage({ type:'init' });
+  } catch (e) { info('ai_tidak_aktif', String(e.message || e)); }
+}
+setInterval(() => {   // kirim satu frame ke AI tiap 3 detik, hanya jika AI sedang tidak sibuk
+  if (!S.aktif || !aiWorker || !aiSiap || document.hidden || !vid.videoWidth) return;
+  if (aiSibuk && Date.now() - aiSibukSejak < 20000) return;
+  try {
+    const x = aiCv.getContext('2d', { willReadFrequently:true });
+    x.drawImage(vid, 0, 0, 320, 240);
+    const img = x.getImageData(0, 0, 320, 240);
+    aiSibuk = true; aiSibukSejak = Date.now();
+    aiWorker.postMessage({ type:'detect', img }, [img.data.buffer]);
+  } catch (e) { aiSibuk = false; }
+}, 3000);
+/* ---------- Deteksi perilaku: arah kepala & pandangan (MediaPipe Face Landmarker) ---------- */
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';
+const FACE_WORKER_SRC = `
+let fl = null;
+self.onmessage = async (e) => {
+  const d = e.data;
+  if (d.type === 'init') {
+    try {
+      const kode = await (await fetch(d.base + 'vision_bundle.cjs')).text();
+      const module = { exports: {} };
+      (new Function('module', 'exports', kode))(module, module.exports);
+      const v = module.exports;
+      const fs = await v.FilesetResolver.forVisionTasks(d.base + 'wasm');
+      fl = await v.FaceLandmarker.createFromOptions(fs, {
+        baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'CPU' },
+        runningMode: 'IMAGE', numFaces: 2, outputFaceBlendshapes: true });
+      self.postMessage({ type: 'ready' });
+    } catch (err) { self.postMessage({ type: 'error', msg: String((err && err.message) || err) }); }
+  } else if (d.type === 'detect' && fl) {
+    try {
+      const r = fl.detect(d.img);
+      if (d.img.close) d.img.close();
+      const wajah = (r.faceLandmarks || []).map((lm, i) => {
+        const L = lm[33], R = lm[263], N = lm[1];
+        const mx = (L.x + R.x) / 2, my = (L.y + R.y) / 2, ed = Math.hypot(R.x - L.x, R.y - L.y) || 1e-6;
+        const bs = {}; (((r.faceBlendshapes || [])[i] || {}).categories || []).forEach(c => { bs[c.categoryName] = c.score; });
+        return { yaw: (N.x - mx) / ed, pitch: (N.y - my) / ed, lebar: ed,
+          bawah: ((bs.eyeLookDownLeft || 0) + (bs.eyeLookDownRight || 0)) / 2,
+          samping: Math.max(((bs.eyeLookOutLeft || 0) + (bs.eyeLookInRight || 0)) / 2, ((bs.eyeLookInLeft || 0) + (bs.eyeLookOutRight || 0)) / 2) };
+      });
+      self.postMessage({ type: 'hasil', wajah });
+    } catch (err) { self.postMessage({ type: 'hasil', wajah: null }); }
+  }
+};`;
+let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
+// Ambang penyimpangan dari posisi awal peserta (dikalibrasi otomatis di awal ujian)
+const AMBANG = { yaw: 0.30, pitch: 0.22, bawah: 0.35, samping: 0.40, lamaMs: 4000, hilangMs: 6000 };
+const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false };
+function muatWajah() {
+  try {
+    faceWorker = new Worker(URL.createObjectURL(new Blob([FACE_WORKER_SRC], { type:'text/javascript' })));
+    faceWorker.onmessage = e => {
+      const d = e.data;
+      if (d.type === 'ready') faceSiap = true;
+      else if (d.type === 'error') { info('ai_tidak_aktif', 'deteksi wajah: ' + d.msg); faceWorker.terminate(); faceWorker = null; }
+      else if (d.type === 'hasil') { faceSibuk = false; if (d.wajah) prosesWajah(d.wajah, Date.now()); }
+    };
+    faceWorker.onerror = e => info('ai_tidak_aktif', 'deteksi wajah: ' + String(e.message || 'worker error'));
+    faceWorker.postMessage({ type:'init', base: MP });
+  } catch (e) { info('ai_tidak_aktif', 'deteksi wajah: ' + String(e.message || e)); }
+}
+setInterval(async () => {   // ±1,5 gambar per detik ke detektor wajah
+  if (!S.aktif || !faceWorker || !faceSiap || document.hidden || !vid.videoWidth) return;
+  if (faceSibuk && Date.now() - faceSibukSejak < 10000) return;
+  try {
+    const bmp = await createImageBitmap(vid, { resizeWidth: 480, resizeHeight: 360 });
+    faceSibuk = true; faceSibukSejak = Date.now();
+    faceWorker.postMessage({ type:'detect', img: bmp }, [bmp]);
+  } catch (e) { faceSibuk = false; }
+}, 700);
+function median(arr, k) { const v = arr.map(x => x[k]).sort((a, b) => a - b); return v[v.length >> 1]; }
+function prosesWajah(w, t) {
+  if (!S.aktif) return;
+  if (!w.length) {                                   // tidak ada wajah
+    W.menyimpangSejak = 0;
+    if (!W.kosongSejak) W.kosongSejak = t;
+    if (t - W.kosongSejak > AMBANG.hilangMs && !W.fKosong) { W.fKosong = true; langgar('peserta_tidak_terlihat', 'wajah tidak terdeteksi > ' + AMBANG.hilangMs / 1000 + ' detik'); }
+    return;
+  }
+  W.kosongSejak = 0; W.fKosong = false;
+  if (w.length >= 2) { if (++W.ganda >= 3 && !W.fGanda) { W.fGanda = true; langgar('orang_lain', w.length + ' wajah terdeteksi'); } }
+  else { W.ganda = 0; W.fGanda = false; }
+  const f = w.reduce((a, b) => b.lebar > a.lebar ? b : a);   // wajah terbesar = peserta
+  if (!W.base) {                                     // kalibrasi: posisi normal saat membaca soal
+    W.kal.push(f);
+    if (W.kal.length >= 8) W.base = { yaw: median(W.kal, 'yaw'), pitch: median(W.kal, 'pitch'), bawah: median(W.kal, 'bawah'), samping: median(W.kal, 'samping') };
+    return;
+  }
+  const dy = Math.abs(f.yaw - W.base.yaw), dp = Math.abs(f.pitch - W.base.pitch);
+  const db = f.bawah - W.base.bawah, ds = f.samping - W.base.samping;
+  const sebab = [];
+  if (dy > AMBANG.yaw) sebab.push('menoleh');
+  if (dp > AMBANG.pitch) sebab.push('menunduk/mendongak');
+  if (db > AMBANG.bawah) sebab.push('pandangan ke bawah');
+  if (ds > AMBANG.samping) sebab.push('pandangan ke samping');
+  if (sebab.length) {
+    if (!W.menyimpangSejak) W.menyimpangSejak = t;
+    if (t - W.menyimpangSejak > AMBANG.lamaMs && !W.fMenyimpang) { W.fMenyimpang = true; langgar('menunduk_menoleh', sebab.join(', ') + ' > ' + AMBANG.lamaMs / 1000 + ' detik'); }
+  } else { W.menyimpangSejak = 0; W.fMenyimpang = false; }
+}
+
+const ai = { kosong:0, ganda:0, hp:0, fKosong:false, fGanda:false, fHp:false };
+function prosesAI(p) {
+  if (!S.aktif) return;
+  const orang = p.filter(x => x.c === 'person' && x.s > 0.55).length;
+  const hp = p.some(x => x.c === 'cell phone' && x.s > 0.5);
+  if (faceSiap) { ai.kosong = 0; ai.ganda = 0; }   // presensi & jumlah orang ditangani detektor wajah
+  else if (orang === 0) { if (++ai.kosong >= 3 && !ai.fKosong) { ai.fKosong = true; langgar('peserta_tidak_terlihat'); } } else { ai.kosong = 0; ai.fKosong = false; }
+  if (!faceSiap && orang >= 2) { if (++ai.ganda >= 2 && !ai.fGanda) { ai.fGanda = true; langgar('orang_lain', orang + ' orang'); } } else { ai.ganda = 0; ai.fGanda = false; }
+  if (hp) { if (++ai.hp >= 2 && !ai.fHp) { ai.fHp = true; langgar('hp_terdeteksi'); } } else { ai.hp = 0; ai.fHp = false; }
+}
+
+/* ============================ PELANGGARAN ============================ */
+let pend = null;
+const antreLog = [];
+
+function samarkan(on) { document.body.classList.toggle('tersamar', !!on); }
+function cobaBuka() {
+  if (!S.aktif) return;
+  if (document.hidden || !document.hasFocus() || adaOverlay()) return;
+  if (S.pakaiFS && !diFS()) return;
+  samarkan(false);
+}
+
+function langgar(jenis, detail = '') {
+  if (!S.aktif) return;
+  samarkan(true);
+  if (pend) { pend.jenis.add(jenis); if (detail) pend.detail.push(detail); return; }
+  const frames = buffer.slice();
+  const nSebelum = frames.length;
+  const saat = ambilKanvas(); if (saat) frames.push(saat);
+  pend = { jenis:new Set([jenis]), detail: detail ? [detail] : [], frames, nSebelum, soal: S.idx + 1 };
+  setTimeout(() => { const s = ambilKanvas(); if (s && pend) pend.frames.push(s); kirimPelanggaran(); }, 1500);
+}
+
+async function kirimPelanggaran() {
+  const p = pend; pend = null; if (!p) return;
+  const jenis = [...p.jenis];
+  const data = { sessionId:S.sid, jenis, detail:p.detail.join('; '), soal:p.soal, foto: buatStrip(p.frames, p.nSebelum) };
+  tampilPeringatan(jenis, null);
+  try {
+    const r = await api('log', data, 3);
+    S.pel = r.pelanggaran; perbaruiPel(); tampilPeringatan(jenis, r);
+    if (r.autoSubmit) { await sleep(2500); kumpulkan('Otomatis: batas pelanggaran tercapai'); }
+  } catch (e) {
+    if (e.server) return;
+    antreLog.push(data);
+    if (jenis.some(j => DIHITUNG.includes(j))) {          // hitung lokal saat offline
+      S.pel++; perbaruiPel(); tampilPeringatan(jenis, { pelanggaran:S.pel, maks:S.maks });
+      if (S.pel >= S.maks) { await sleep(2500); kumpulkan('Otomatis: batas pelanggaran tercapai (offline)'); }
+    }
+  }
+}
+setInterval(async () => {   // kirim ulang log yang tertunda
+  while (antreLog.length) { try { await api('log', antreLog[0]); antreLog.shift(); } catch (e) { break; } }
+}, 10000);
+
+const infoTerakhir = {};
+function info(jenis, detail = '') {
+  if (!S.sid) return;
+  const t = Date.now(); if (infoTerakhir[jenis] && t - infoTerakhir[jenis] < 10000) return;
+  infoTerakhir[jenis] = t;
+  api('log', { sessionId:S.sid, jenis:[jenis], detail, soal:S.idx + 1 }).catch(() => {});
+}
+
+function tampilPeringatan(jenis, r) {
+  if (!S.aktif) return;
+  $('pJenis').innerHTML = '';
+  jenis.forEach(j => { const li = document.createElement('li'); li.textContent = LABEL[j] || j; $('pJenis').append(li); });
+  if (!r) { $('pTotal').textContent = 'Mencatat…'; }
+  else if (r.pelanggaran >= r.maks) { $('pTotal').textContent = `Pelanggaran ${r.pelanggaran} dari batas ${r.maks}. Ujian dikumpulkan otomatis.`; $('btnLanjut').style.display = 'none'; }
+  else {
+    const sisa = r.maks - r.pelanggaran;
+    $('pTotal').textContent = `Total pelanggaran: ${r.pelanggaran} dari batas ${r.maks}.` + (sisa === 1 ? ' Satu pelanggaran lagi, ujian akan dikumpulkan otomatis.' : '');
+    $('btnLanjut').style.display = '';
+  }
+  overlay('ovPeringatan', true);
+}
+function perbaruiPel() {
+  const el = $('tPel'); el.textContent = `Pelanggaran ${S.pel}/${S.maks}`;
+  el.className = 'pill ' + (S.pel === 0 ? 'hijau' : S.pel >= S.maks - 1 ? 'merah' : 'kuning');
+}
+
+/* ============================ EVENT DETEKSI ============================ */
+let metaAt = 0, fokusDicatat = false;
+
+document.addEventListener('visibilitychange', () => {
+  if (!S.aktif) return;
+  if (document.hidden) langgar('pindah_tab');
+  else { if (!kameraHidup()) kameraHilang(); setTimeout(cobaBuka, 300); }
+});
+window.addEventListener('blur', () => {
+  if (!S.aktif) return;
+  samarkan(true); fokusDicatat = true;
+  langgar(Date.now() - metaAt < 2000 ? 'shortcut_screenshot' : 'fokus_hilang');
+});
+window.addEventListener('focus', () => { fokusDicatat = false; setTimeout(cobaBuka, 300); });
+setInterval(() => { if (S.aktif && !document.hasFocus() && !fokusDicatat) { fokusDicatat = true; langgar('fokus_hilang'); } }, 2000);
+
+function kosongkanClipboard() { try { navigator.clipboard && navigator.clipboard.writeText(' ').catch(() => {}); } catch (e) {} }
+
+document.addEventListener('keydown', e => {
+  if (!S.aktif) return;
+  const k = e.key || '', l = k.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
+  if (k === 'Meta' || k === 'OS' || e.metaKey) { metaAt = Date.now(); samarkan(true); }
+  if (e.metaKey && e.shiftKey && ['3','4','5','s'].includes(l)) { e.preventDefault(); langgar('shortcut_screenshot', 'Meta+Shift+' + k); return; }
+  if (k === 'PrintScreen') { e.preventDefault(); kosongkanClipboard(); langgar('printscreen'); return; }
+  if (k === 'F12' || (ctrl && e.shiftKey && ['i','j','c'].includes(l))) { e.preventDefault(); info('coba_devtools', k); return; }
+  if (ctrl && ['c','x','v','p','s','f','u','r','a','o'].includes(l)) {
+    if (l === 'a' && inTextarea(e.target)) return;
+    e.preventDefault();
+    info(l === 'v' ? 'coba_paste' : (l === 'c' || l === 'x') ? 'coba_copy' : 'shortcut_diblokir', 'Ctrl/Cmd+' + l.toUpperCase());
+    return;
+  }
+  if (k === 'F5' || k === 'F11') { e.preventDefault(); }
+});
+document.addEventListener('keyup', e => {
+  if (!S.aktif) return;
+  if (e.key === 'PrintScreen') { kosongkanClipboard(); langgar('printscreen'); }
+  if (e.key === 'Meta' || e.key === 'OS') setTimeout(cobaBuka, 400);
+});
+['copy','cut','paste'].forEach(ev => document.addEventListener(ev, e => {
+  if (!S.aktif) return; e.preventDefault(); info(ev === 'paste' ? 'coba_paste' : 'coba_copy');
+}));
+document.addEventListener('contextmenu', e => { if (S.aktif) { e.preventDefault(); info('klik_kanan'); } });
+document.addEventListener('selectstart', e => { if (S.aktif && !inTextarea(e.target)) e.preventDefault(); });
+document.addEventListener('dragstart', e => { if (S.aktif) e.preventDefault(); });
+document.addEventListener('drop', e => { if (S.aktif) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (S.aktif) { e.preventDefault(); e.returnValue = ''; } });
+
+/* Layar penuh */
+function diFS() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+async function masukFS() {
+  const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!f) return false;
+  try { await f.call(el, { navigationUI:'hide' }); return true; } catch (e) { return diFS(); }
+}
+function keluarFS() { try { if (diFS()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+['fullscreenchange','webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => {
+  if (!S.aktif || !S.pakaiFS) return;
+  if (!diFS()) { langgar('keluar_fullscreen'); overlay('ovFS', true); }
+  else { overlay('ovFS', false); setTimeout(setBaseline, 700); setTimeout(cobaBuka, 300); }
+}));
+
+/* Split-screen / jendela diperkecil */
+let base = null, splitAktif = false, rzT = null;
+function orientasi() { return (screen.orientation && screen.orientation.type) || (screen.width > screen.height ? 'l' : 'p'); }
+function setBaseline() { base = { w:innerWidth, h:innerHeight, o:orientasi() }; splitAktif = false; }
+window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(cekUkuran, 400); });
+function cekUkuran() {
+  if (!S.aktif || !base) return;
+  if (orientasi() !== base.o) { setBaseline(); return; }     // HP diputar, bukan pelanggaran
+  const mengetik = inTextarea(document.activeElement);
+  const sempitW = innerWidth < base.w * 0.85;
+  const pendekH = innerHeight < base.h * 0.7 && !(MOBILE && mengetik); // keyboard virtual diabaikan
+  if (sempitW || pendekH) {
+    if (!splitAktif) { splitAktif = true; langgar('split_screen', `${innerWidth}x${innerHeight} dari ${base.w}x${base.h}`); }
+  } else splitAktif = false;
+  if (innerWidth > base.w || innerHeight > base.h) { base.w = Math.max(base.w, innerWidth); base.h = Math.max(base.h, innerHeight); }
+}
+
+/* ============================ WATERMARK ============================ */
+function pasangWatermark(teks) {
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&apos;' }[c]));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="20" y="115" transform="rotate(-25 180 100)" font-family="sans-serif" font-size="16" font-weight="600" fill="#000">${esc(teks)}</text></svg>`;
+  $('watermark').style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+}
+
+/* ============================ SIMPAN JAWABAN ============================ */
+const kotor = {}; let tSimpan = null, menyimpan = false;
+function statusSimpan(t, cls) { const el = $('tSimpan'); el.textContent = t; el.className = 'pill ' + (cls || ''); }
+function backup() { try { localStorage.setItem('ujian_' + S.sid, JSON.stringify(S.jawaban)); } catch (e) {} }
+function simpanJawaban(id, val, segera) {
+  S.jawaban[id] = val; kotor[id] = val; backup(); statusSimpan('Menyimpan…');
+  clearTimeout(tSimpan); tSimpan = setTimeout(flushSimpan, segera ? 0 : 900);
+}
+async function flushSimpan() {
+  if (menyimpan) { clearTimeout(tSimpan); tSimpan = setTimeout(flushSimpan, 700); return; }
+  const kirim = Object.assign({}, kotor);
+  if (!Object.keys(kirim).length) { statusSimpan('Tersimpan ✓', 'hijau'); return; }
+  menyimpan = true;
+  try {
+    await api('save', { sessionId:S.sid, jawaban:kirim });
+    for (const k in kirim) if (kotor[k] === kirim[k]) delete kotor[k];
+    statusSimpan(Object.keys(kotor).length ? 'Menyimpan…' : 'Tersimpan ✓', 'hijau');
+  } catch (e) {
+    if (e.server) { statusSimpan(e.message, 'merah'); if (/habis|selesai/i.test(e.message)) kumpulkan('Otomatis: waktu ujian habis'); }
+    else { statusSimpan('Offline — akan dikirim ulang', 'merah'); clearTimeout(tSimpan); tSimpan = setTimeout(flushSimpan, 5000); }
+  } finally { menyimpan = false; }
+}
+
+/* ============================ TAMPILAN SOAL ============================ */
+function render() {
+  const q = S.soal[S.idx];
+  $('badgeNo').textContent = 'Soal ' + (S.idx + 1);
+  $('noSoal').textContent = `dari ${S.soal.length} soal · ${q.tipe === 'ESAI' ? 'Esai' : 'Pilihan ganda'}`;
+  $('progBar').style.width = ((S.idx + 1) / S.soal.length * 100) + '%';
+  $('teks').textContent = q.teks;
+  const g = $('gbr');
+  if (q.gambar) { g.src = q.gambar; g.style.display = 'block'; } else { g.removeAttribute('src'); g.style.display = 'none'; }
+  const box = $('jawabBox'); box.innerHTML = '';
+  if (q.tipe === 'PG') {
+    q.opsi.forEach((o, i) => {
+      const d = document.createElement('div');
+      d.className = 'opsi' + (S.jawaban[q.id] === o.k ? ' pilih' : '');
+      const b = document.createElement('b'); b.textContent = String.fromCharCode(65 + i);
+      const s = document.createElement('span'); s.textContent = o.t;
+      d.append(b, s);
+      d.onclick = () => {
+        box.querySelectorAll('.opsi').forEach(x => x.classList.remove('pilih')); d.classList.add('pilih');
+        simpanJawaban(q.id, o.k, true); renderGrid();
+      };
+      box.append(d);
+    });
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = S.jawaban[q.id] || ''; ta.placeholder = 'Tulis jawaban Anda di sini…';
+    ta.spellcheck = false; ta.setAttribute('autocomplete', 'off'); ta.setAttribute('autocorrect', 'off');
+    ta.oninput = () => { simpanJawaban(q.id, ta.value); renderGrid(); };
+    box.append(ta);
+  }
+  const terakhir = S.idx === S.soal.length - 1;
+  $('btnPrev').style.visibility = (S.bolehKembali && S.idx > 0) ? 'visible' : 'hidden';
+  $('btnNext').textContent = terakhir ? 'Kumpulkan ✓' : 'Berikutnya →';
+  $('ketNav').textContent = S.bolehKembali ? '' : 'Soal yang sudah dilewati tidak bisa dibuka kembali.';
+  renderGrid();
+  window.scrollTo(0, 0);
+}
+function renderGrid() {
+  if (!S.bolehKembali) { $('gridBox').style.display = 'none'; return; }
+  $('gridBox').style.display = ''; const g = $('grid'); g.innerHTML = '';
+  S.soal.forEach((q, i) => {
+    const b = document.createElement('button'); b.textContent = i + 1;
+    if (S.jawaban[q.id]) b.classList.add('isi'); if (i === S.idx) b.classList.add('ini');
+    b.onclick = () => pindahKe(i); g.append(b);
+  });
+}
+function pindahKe(i) {
+  if (i < 0 || i >= S.soal.length || i === S.idx) return;
+  if (!S.bolehKembali && i < S.idx) return;
+  flushSimpan();
+  S.idx = i; S.qStart = now(); render();
+  api('next', { sessionId:S.sid, index:i }, 2).catch(() => {});
+}
+function berikutnya() {
+  if (S.idx === S.soal.length - 1) { konfirmasiKumpul(); return; }
+  if (!S.bolehKembali) {
+    const q = S.soal[S.idx];
+    if (!S.jawaban[q.id] && !konfirmasiLewat) {
+      konfirmasiLewat = true; $('btnNext').textContent = 'Lewati tanpa jawaban? Klik lagi →';
+      setTimeout(() => { konfirmasiLewat = false; if (S.aktif && S.idx < S.soal.length - 1) $('btnNext').textContent = 'Berikutnya →'; }, 3000);
+      return;
+    }
+  }
+  konfirmasiLewat = false;
+  pindahKe(S.idx + 1);
+}
+let konfirmasiLewat = false;
+
+function konfirmasiKumpul() {
+  const terjawab = S.soal.filter(q => S.jawaban[q.id]).length;
+  $('kIsi').textContent = `Terjawab ${terjawab} dari ${S.soal.length} soal. Setelah dikumpulkan, jawaban tidak bisa diubah.`;
+  overlay('ovKonfirmasi', true);
+}
+
+/* ============================ TIMER ============================ */
+setInterval(() => {
+  if (!S.aktif) return;
+  const sisa = S.deadline - now();
+  const tw = $('tWaktu'); tw.textContent = '⏱ ' + mmss(sisa);
+  tw.className = 'pill ' + (sisa < 60000 ? 'merah' : sisa < 300000 ? 'kuning' : '');
+  if (sisa <= 0) { kumpulkan('Otomatis: waktu ujian habis'); return; }
+  const q = S.soal[S.idx];
+  const ts = $('tWaktuSoal');
+  if (!S.bolehKembali && q && q.waktu > 0) {
+    const s2 = q.waktu * 1000 - (now() - S.qStart);
+    ts.style.display = ''; ts.textContent = 'Soal ini ' + mmss(s2);
+    ts.className = 'pill ' + (s2 < 15000 ? 'merah' : '');
+    if (s2 <= 0) {
+      if (S.idx === S.soal.length - 1) kumpulkan('Otomatis: waktu soal terakhir habis');
+      else { konfirmasiLewat = true; pindahKe(S.idx + 1); }
+    }
+  } else ts.style.display = 'none';
+}, 500);
+
+/* ============================ MULAI & KUMPULKAN ============================ */
+function cekSiap() {
+  $('btnMulai').disabled = !($('inNim').value.trim() && $('inToken').value.trim() && kameraHidup() && $('cek1').checked && $('cek2').checked);
+}
+['inNim','inToken'].forEach(id => $(id).addEventListener('input', cekSiap));
+['cek1','cek2'].forEach(id => $(id).addEventListener('change', cekSiap));
+
+$('btnKamera').onclick = async () => {
+  $('stKamera').textContent = 'Meminta izin…';
+  try { await nyalakanKamera(); $('stKamera').textContent = '● aktif'; $('stKamera').className = 'ok'; $('kamLayar').classList.add('hidup'); $('stKamera').className = 'ok'; $('btnKamera').textContent = 'Kamera aktif'; }
+  catch (e) {
+    $('stKamera').textContent = e.virtual ? 'Kamera virtual tidak diizinkan' : 'Kamera tidak bisa diakses';
+    $('stKamera').className = 'err';
+    $('errMasuk').textContent = e.virtual ? `Kamera virtual (“${e.virtual}”) tidak diizinkan. Gunakan kamera bawaan laptop/HP atau webcam USB.` : 'Kamera tidak bisa diakses. Izinkan kamera di pengaturan browser lalu coba lagi.';
+  }
+  cekSiap();
+};
+$('btnKamera2').onclick = async () => {
+  $('errKamera').textContent = '';
+  try { await nyalakanKamera(); overlay('ovKamera', false); setTimeout(cobaBuka, 300); }
+  catch (e) {
+    if (e.virtual) { langgar('kamera_virtual', e.virtual); $('errKamera').textContent = 'Kamera virtual tidak diizinkan. Gunakan kamera bawaan atau webcam USB.'; }
+    else $('errKamera').textContent = 'Gagal: izinkan kamera di pengaturan browser.';
+  }
+};
+
+$('btnMulai').onclick = async () => {
+  $('errMasuk').textContent = '';
+  S.pakaiFS = FS_OK && !SEB ? await masukFS() : false;
+  memuat('Menyiapkan ujian…');
+  try {
+    const r = await api('start', { nim:$('inNim').value.trim(), token:$('inToken').value.trim(), perangkat:PERANGKAT, seb:SEB, ua:UA }, 2);
+    mulaiUjian(r);
+  } catch (e) {
+    overlay('ovMemuat', false); keluarFS();
+    $('errMasuk').textContent = e.server ? e.message : 'Tidak bisa terhubung ke server. Periksa koneksi internet lalu coba lagi.';
+  }
+};
+
+function mulaiUjian(r) {
+  S.sid = r.sessionId; S.nim = r.nim; S.nama = r.nama; S.soal = r.questions;
+  S.offset = r.serverNow - Date.now(); S.deadline = r.deadline; S.qStart = r.qStart;
+  S.idx = Math.min(Math.max(0, r.index), S.soal.length - 1);
+  S.pel = r.pelanggaran; S.maks = r.maks; S.bolehKembali = r.bolehKembali; S.snapshot = r.snapshot; S.ai = r.ai;
+  S.jawaban = r.jawaban || {};
+  try {   // gabungkan cadangan lokal (jika ada jawaban yang belum sempat terkirim)
+    const lokal = JSON.parse(localStorage.getItem('ujian_' + S.sid) || '{}');
+    for (const k in lokal) if (lokal[k] && lokal[k] !== S.jawaban[k]) { S.jawaban[k] = lokal[k]; kotor[k] = lokal[k]; }
+  } catch (e) {}
+  $('tJudul').textContent = (r.mk ? r.mk + ' — ' : '') + r.judul;
+  $('tPeserta').textContent = S.nama + ' · ' + S.nim;
+  pasangWatermark(S.nama + ' · ' + S.nim);
+  perbaruiPel();
+  document.body.classList.add('ujian');
+  tampil('layarUjian'); render();
+  overlay('ovMemuat', false);
+  S.aktif = true;
+  setTimeout(setBaseline, 800);
+  jadwalSnapshot();
+  if (S.ai) { setTimeout(muatAI, 5000); setTimeout(muatWajah, 3000); }   // AI dimuat belakangan agar awal ujian ringan
+  if (Object.keys(kotor).length) flushSimpan();
+}
+
+let mengumpulkan = false;
+async function kumpulkan(alasan) {
+  if (mengumpulkan) return; mengumpulkan = true;
+  S.aktif = false; clearTimeout(tSimpan);
+  if (aiWorker) { aiWorker.terminate(); aiWorker = null; }
+  if (faceWorker) { faceWorker.terminate(); faceWorker = null; }
+  ['ovPeringatan','ovFS','ovKamera','ovKonfirmasi'].forEach(id => overlay(id, false));
+  samarkan(false);
+  memuat('Mengirim jawaban…');
+  let r = null, gagal = '';
+  for (let i = 0; i < 15 && !r; i++) {
+    try { r = await api('submit', { sessionId:S.sid, alasan, jawaban:S.jawaban }); }
+    catch (e) { if (e.server) { gagal = e.message; break; } memuat(`Koneksi bermasalah, mencoba lagi (${i + 1})…`); await sleep(3000); }
+  }
+  overlay('ovMemuat', false);
+  document.body.classList.remove('ujian');
+  keluarFS();
+  tampil('layarSelesai');
+  if (r) {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    try { localStorage.removeItem('ujian_' + S.sid); } catch (e) {}
+    $('sJudul').textContent = 'Jawaban terkirim';
+    let isi = `${S.nama} (${S.nim}) — ${alasan}. Anda boleh menutup halaman ini.`;
+    $('sIkon').className = 'ikon ok'; $('sIkon').textContent = '✓';
+    if (r.tampilkanSkor) { $('sSkor').style.display = ''; $('sSkor').textContent = r.nilai; isi = `Nilai Anda · benar ${r.skor} dari ${r.maks} soal. ` + isi; }
+    $('sIsi').textContent = isi; $('btnUlangKirim').style.display = 'none';
+  } else {
+    $('sJudul').textContent = 'Jawaban belum terkirim';
+    $('sIkon').className = 'ikon warn'; $('sIkon').textContent = '!';
+    $('sIsi').textContent = (gagal || 'Koneksi internet terputus.') + ' Jawaban yang sudah tersimpan otomatis tetap aman di server. Jangan tutup halaman ini; coba kirim lagi atau hubungi pengawas.';
+    $('btnUlangKirim').style.display = ''; $('btnUlangKirim').onclick = () => { mengumpulkan = false; kumpulkan(alasan); };
+  }
+}
+
+$('btnNext').onclick = berikutnya;
+$('btnPrev').onclick = () => pindahKe(S.idx - 1);
+$('btnBatal').onclick = () => { overlay('ovKonfirmasi', false); cobaBuka(); };
+$('btnYaKumpul').onclick = () => kumpulkan('Dikumpulkan sendiri');
+$('btnLanjut').onclick = async () => {
+  overlay('ovPeringatan', false);
+  if (S.pakaiFS && !diFS()) { if (!(await masukFS())) overlay('ovFS', true); }
+  setTimeout(cobaBuka, 300);
+};
+$('btnFS').onclick = async () => { if (await masukFS()) { overlay('ovFS', false); setTimeout(cobaBuka, 300); } };
+
+if (DEMO) document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;top:0;left:0;right:0;z-index:40;background:#fff4de;color:#7a4d00;text-align:center;font-size:12.5px;font-weight:600;padding:5px 10px">Mode pratinjau — isi NIM apa saja dan token <b>DEMO</b>. Tidak tersambung ke server.</div>');
+/* Info perangkat di layar masuk */
+(function () {
+  const nama = { laptop:'Laptop / komputer', hp_android:'HP Android', hp_ios:'iPhone / iPad' }[PERANGKAT];
+  let t = nama + (SEB ? ' · SEB' : '');
+  if (!FS_OK) t += ' · tanpa layar penuh';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) t += ' ⚠ Browser ini tidak mendukung kamera. Gunakan Chrome versi terbaru.';
+  $('infoPerangkat').textContent = t;
+})();
+</script>
+</body>
+</html>
