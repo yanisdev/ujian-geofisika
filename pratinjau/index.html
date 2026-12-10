@@ -65,6 +65,7 @@ a.link:hover{text-decoration:underline}
 .kamKartu .judulK{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:800}
 .kamLayar{position:relative;flex:1;min-height:210px;border-radius:10px;overflow:hidden;background:linear-gradient(160deg,#e4ecf8,#d3e0f3)}
 #preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#prevTitik{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none}
 .kamKosong{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#7d91ad;font-size:13px;padding:16px}
 .kamKosong svg{display:block;margin:0 auto 8px}
 .kamLayar.hidup .kamKosong{display:none}
@@ -286,11 +287,12 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
         <div class="judulK">Kamera pengawas <span id="stKamera"></span></div>
         <div class="kamLayar" id="kamLayar">
           <video id="preview" autoplay muted playsinline></video>
+          <canvas id="prevTitik" aria-hidden="true"></canvas>
           <div class="kamKosong"><div><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7d91ad" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>Kamera belum aktif</div></div>
         </div>
         <div class="kamSisi">
           <button id="btnKamera" class="sek">Aktifkan kamera</button>
-          <div class="muted" style="font-size:12.5px;text-align:center">Pastikan wajah terlihat jelas di dalam bingkai.</div>
+          <div class="muted" id="ketPrev" style="font-size:12.5px;text-align:center">Pastikan wajah terlihat jelas di dalam bingkai.</div>
         </div>
       </div>
     </div>
@@ -717,6 +719,7 @@ let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
 const AMBANG = { yaw: 0.18, tolehMata: 0.09, pitch: 0.22, nunduk: 0.12, nundukMata: 0.07, mataTambah: 0.15, bawah: 0.28, samping: 0.30, pejam: 0.55, kelopakPejam: 0.45, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
 const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0, normalSejak: 0 };
 function muatWajah() {
+  if (faceWorker) return;
   try {
     faceWorker = new Worker(URL.createObjectURL(new Blob([FACE_WORKER_SRC], { type:'text/javascript' })));
     faceWorker.onmessage = e => {
@@ -729,11 +732,13 @@ function muatWajah() {
     faceWorker.postMessage({ type:'init', base: MP });
   } catch (e) { info('ai_tidak_aktif', 'deteksi wajah: ' + String(e.message || e)); }
 }
-setInterval(async () => {   // ±1,5 gambar per detik ke detektor wajah
-  if (!S.aktif || !faceWorker || !faceSiap || document.hidden || !vid.videoWidth) return;
+setInterval(async () => {   // ±1,5 gambar per detik ke detektor wajah (halaman depan & saat ujian)
+  if (!faceWorker || !faceSiap || document.hidden) return;
+  const src = S.aktif ? vid : (kameraHidup() ? $('preview') : null);
+  if (!src || !src.videoWidth) return;
   if (faceSibuk && Date.now() - faceSibukSejak < 10000) return;
   try {
-    const bmp = await createImageBitmap(vid, { resizeWidth: 480, resizeHeight: 360 });
+    const bmp = await createImageBitmap(src, { resizeWidth: 480, resizeHeight: 360 });
     faceSibuk = true; faceSibukSejak = Date.now();
     faceWorker.postMessage({ type:'detect', img: bmp }, [bmp]);
   } catch (e) { faceSibuk = false; }
@@ -756,25 +761,30 @@ function lukisTitik(x, ox, oy, dw, dh, warna, r) {
     x.beginPath(); x.arc(ox + p[2 * k] * dw, oy + p[2 * k + 1] * dh, mata ? r * 1.3 : r, 0, 6.2832); x.fill();
   }
 }
-let titikKan = null;
-function gambarTitik() {
-  titikKan = titikKan || document.getElementById('kamTitik');
-  if (!titikKan) return;
-  const x = titikKan.getContext('2d'), W0 = titikKan.width, H0 = titikKan.height;
+// Gambar titik di atas video (object-fit: cover); dipakai untuk kamera depan dan kamera ujian
+function gambarDi(kanvas, video, ket, teksAwal) {
+  if (!kanvas) return;
+  const cw = kanvas.clientWidth, chh = kanvas.clientHeight;
+  if (!cw || !chh) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (kanvas.width !== Math.round(cw * dpr) || kanvas.height !== Math.round(chh * dpr)) { kanvas.width = Math.round(cw * dpr); kanvas.height = Math.round(chh * dpr); }
+  const x = kanvas.getContext('2d'), W0 = kanvas.width, H0 = kanvas.height;
   x.clearRect(0, 0, W0, H0);
-  const ket = document.getElementById('ketTitik');
-  if (!titikSegar() || !vid.videoWidth) { if (ket) ket.textContent = 'Pastikan wajah tetap terlihat.'; return; }
-  // video memakai object-fit: cover dalam kotak 4:3
-  const a = vid.videoWidth / vid.videoHeight, b = W0 / H0;
+  if (!titikSegar() || !video || !video.videoWidth) { if (ket) ket.textContent = teksAwal; return; }
+  const a = video.videoWidth / video.videoHeight, b = W0 / H0;
   let dw = W0, dh = H0, ox = 0, oy = 0;
   if (a > b) { dw = H0 * a; ox = (W0 - dw) / 2; } else { dh = W0 / a; oy = (H0 - dh) / 2; }
-  const menyimpang = !!W.menyimpangSejak;
+  const menyimpang = S.aktif && !!W.menyimpangSejak;
   x.globalAlpha = 0.85;
-  lukisTitik(x, ox, oy, dw, dh, menyimpang ? '#ffb020' : '#5ee0ff', 0.9);
+  lukisTitik(x, ox, oy, dw, dh, menyimpang ? '#ffb020' : '#5ee0ff', 1.1 * dpr * Math.max(0.8, Math.min(1.6, cw / 300)));
   x.globalAlpha = 1;
   if (ket) ket.textContent = menyimpang ? 'Lihat ke arah layar.' : 'Wajah dipantau: ' + (TITIK.pts.length / 2) + ' titik';
 }
-setInterval(() => { if (S.aktif && TITIK.pts && !titikSegar()) gambarTitik(); }, 700);   // hapus titik yang sudah basi
+function gambarTitik() {
+  if (S.aktif) gambarDi(document.getElementById('kamTitik'), vid, document.getElementById('ketTitik'), 'Pastikan wajah tetap terlihat.');
+  else gambarDi(document.getElementById('prevTitik'), $('preview'), document.getElementById('ketPrev'), 'Pastikan wajah terlihat jelas di dalam bingkai.');
+}
+setInterval(() => { if (TITIK.pts && !titikSegar()) gambarTitik(); }, 700);   // hapus titik yang sudah basi   // hapus titik yang sudah basi
 function median(arr, k) { const v = arr.map(x => x[k]).sort((a, b) => a - b); return v[v.length >> 1]; }
 function prosesWajah(w, t) {
   if (!S.aktif) return;
@@ -1196,7 +1206,7 @@ function cekSiap() {
 
 $('btnKamera').onclick = async () => {
   $('stKamera').textContent = 'Meminta izin…';
-  try { await nyalakanKamera(); $('stKamera').textContent = '● aktif'; $('stKamera').className = 'ok'; $('kamLayar').classList.add('hidup'); $('stKamera').className = 'ok'; $('btnKamera').textContent = 'Kamera aktif'; }
+  try { await nyalakanKamera(); $('stKamera').textContent = '● aktif'; $('stKamera').className = 'ok'; $('kamLayar').classList.add('hidup'); $('stKamera').className = 'ok'; $('btnKamera').textContent = 'Kamera aktif'; if (!faceWorker) muatWajah(); }
   catch (e) {
     $('stKamera').textContent = e.virtual ? 'Kamera virtual tidak diizinkan' : 'Kamera tidak bisa diakses';
     $('stKamera').className = 'err';
@@ -1247,7 +1257,8 @@ function mulaiUjian(r) {
   S.aktif = true;
   setTimeout(setBaseline, 800);
   jadwalSnapshot();
-  if (S.ai) { setTimeout(muatAI, 5000); setTimeout(muatWajah, 3000); }   // AI dimuat belakangan agar awal ujian ringan
+  if (S.ai) { setTimeout(muatAI, 5000); setTimeout(muatWajah, 3000); }
+  else if (faceWorker) { faceWorker.terminate(); faceWorker = null; faceSiap = false; TITIK.pts = null; }   // dosen mematikan Deteksi AI: hentikan pelacak dari halaman depan   // AI dimuat belakangan agar awal ujian ringan
   if (Object.keys(kotor).length) flushSimpan();
 }
 
