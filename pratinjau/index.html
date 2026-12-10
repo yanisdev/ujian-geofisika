@@ -358,7 +358,7 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
     <li>Ujian berjalan dalam mode layar penuh. Keluar dari layar penuh, pindah tab, atau membuka aplikasi lain dicatat sebagai pelanggaran.</li>
     <li>Copy, paste, klik kanan, dan screenshot diblokir dan dicatat.</li>
     <li>Wajah harus terlihat di kamera. HP lain dan orang lain di depan kamera terdeteksi otomatis.</li>
-    <li id="aturanLihat">Tidak melihat layar lebih dari 1,5 detik (menunduk, menoleh, melirik) memunculkan peringatan; setiap 5 peringatan dihitung 1 pelanggaran.</li>
+    <li id="aturanLihat">Tidak melihat layar lebih dari 1,5 detik (menunduk, menoleh, melirik) memunculkan peringatan; setiap 5 peringatan dihitung 1 pelanggaran. Memejamkan mata tidak dihitung.</li>
     <li>Kamera virtual (OBS, ManyCam, dan sejenisnya) tidak diizinkan; gunakan kamera bawaan atau webcam USB.</li>
     <li>Jika pelanggaran mencapai batas, jawaban dikumpulkan otomatis.</li>
     <li>Nama dan NIM Anda tampil sebagai tanda air di layar soal.</li>
@@ -667,7 +667,8 @@ self.onmessage = async (e) => {
         const bs = {}; (((r.faceBlendshapes || [])[i] || {}).categories || []).forEach(c => { bs[c.categoryName] = c.score; });
         return { yaw: (N.x - mx) / ed, pitch: (N.y - my) / ed, lebar: ed,
           bawah: ((bs.eyeLookDownLeft || 0) + (bs.eyeLookDownRight || 0)) / 2,
-          samping: Math.max(((bs.eyeLookOutLeft || 0) + (bs.eyeLookInRight || 0)) / 2, ((bs.eyeLookInLeft || 0) + (bs.eyeLookOutRight || 0)) / 2) };
+          samping: Math.max(((bs.eyeLookOutLeft || 0) + (bs.eyeLookInRight || 0)) / 2, ((bs.eyeLookInLeft || 0) + (bs.eyeLookOutRight || 0)) / 2),
+          pejam: ((bs.eyeBlinkLeft || 0) + (bs.eyeBlinkRight || 0)) / 2 };
       });
       self.postMessage({ type: 'hasil', wajah });
     } catch (err) { self.postMessage({ type: 'hasil', wajah: null }); }
@@ -675,7 +676,7 @@ self.onmessage = async (e) => {
 };`;
 let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
 // Ambang penyimpangan dari posisi awal peserta (dikalibrasi otomatis di awal ujian)
-const AMBANG = { yaw: 0.30, pitch: 0.22, bawah: 0.35, samping: 0.40, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
+const AMBANG = { yaw: 0.30, pitch: 0.22, bawah: 0.35, samping: 0.40, pejam: 0.5, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
 const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0 };
 function muatWajah() {
   try {
@@ -713,12 +714,14 @@ function prosesWajah(w, t) {
   else { W.ganda = 0; W.fGanda = false; }
   const f = w.reduce((a, b) => b.lebar > a.lebar ? b : a);   // wajah terbesar = peserta
   if (!W.base) {                                     // kalibrasi: posisi normal saat membaca soal
-    W.kal.push(f);
+    if (!(f.pejam > AMBANG.pejam)) W.kal.push(f);   // jangan kalibrasi saat mata terpejam
     if (W.kal.length >= 8) W.base = { yaw: median(W.kal, 'yaw'), pitch: median(W.kal, 'pitch'), bawah: median(W.kal, 'bawah'), samping: median(W.kal, 'samping') };
     return;
   }
   const dy = Math.abs(f.yaw - W.base.yaw), dp = Math.abs(f.pitch - W.base.pitch);
-  const db = f.bawah - W.base.bawah, ds = f.samping - W.base.samping;
+  // Mata terpejam (berpikir, berkedip lama) bukan pelanggaran: abaikan arah bola mata, nilai posisi kepala saja
+  const pejam = f.pejam > AMBANG.pejam;
+  const db = pejam ? 0 : f.bawah - W.base.bawah, ds = pejam ? 0 : f.samping - W.base.samping;
   const sebab = [];
   if (dy > AMBANG.yaw) sebab.push('menoleh');
   if (dp > AMBANG.pitch) sebab.push('menunduk/mendongak');
@@ -749,7 +752,7 @@ function aturLihat(detik, per) {
   AMBANG.lamaMs = d * 1000; AMBANG.perPelanggaran = n;
   const el = document.getElementById('aturanLihat');
   if (el) el.textContent = 'Tidak melihat layar lebih dari ' + String(d).replace('.', ',') + ' detik (menunduk, menoleh, melirik) memunculkan peringatan; ' +
-    (n === 1 ? 'setiap peringatan langsung dihitung 1 pelanggaran.' : 'setiap ' + n + ' peringatan dihitung 1 pelanggaran.');
+    (n === 1 ? 'setiap peringatan langsung dihitung 1 pelanggaran.' : 'setiap ' + n + ' peringatan dihitung 1 pelanggaran.') + ' Memejamkan mata tidak dihitung.';
 }
 function tutupTegur() { clearTimeout(tegurTimer); tegurTimer = setTimeout(() => document.getElementById('tegur').classList.remove('tampil'), 800); }
 
