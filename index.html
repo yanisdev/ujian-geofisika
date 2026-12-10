@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Ujian Online</title>
+<title>SIGAP Exam — Sistem Integritas & Pengawasan Ujian</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -83,7 +83,12 @@ a.link:hover{text-decoration:underline}
 .pill.merah{background:var(--bad-bg);border-color:#f6caca;color:var(--bad)}.pill.kuning{background:var(--warn-bg);border-color:#f5dfb0;color:var(--warn)}.pill.hijau{background:var(--ok-bg);border-color:#c5eadb;color:var(--ok)}
 .prog{height:3px;background:var(--biru-muda)}
 .prog i{display:block;height:100%;width:0;background:var(--biru);transition:width .3s}
-.isiUjian{flex:1;width:100%;max-width:760px;margin:0 auto;padding:26px 20px 40px}
+.isiUjian{flex:1;width:100%;max-width:1060px;margin:0 auto;padding:26px 20px 40px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+.kolomSoal{min-width:0}
+.sisiKanan{position:sticky;top:80px;display:flex;flex-direction:column;gap:14px}
+.kamUjian{padding:14px;display:flex;flex-direction:column;gap:8px}
+.kamUjianJudul{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
+.kamUjian .ket{font-size:12px;color:var(--muted)}
 #soalBox{transition:filter .08s;padding:26px}
 body.tersamar #soalBox,body.tersamar .top{filter:blur(16px)}
 .nomor{display:flex;align-items:center;gap:10px;margin-bottom:14px}
@@ -100,17 +105,14 @@ body.tersamar #soalBox,body.tersamar .top{filter:blur(16px)}
 textarea{width:100%;min-height:200px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical}
 textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(29,111,224,.14)}
 .nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
-#gridBox{margin-top:16px}
+#gridBox{padding:14px}
 .grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .grid button{padding:6px 0;width:40px;background:#fff;color:var(--ink);border-color:var(--line);font-weight:600}
 .grid button.isi{background:var(--biru-muda);border-color:var(--biru);color:var(--biru-tua)}.grid button.ini{outline:2px solid var(--biru);outline-offset:1px}
 #ketNav{margin-top:12px;text-align:center}
-#kamKecil{position:fixed;right:14px;bottom:14px;width:120px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:3px solid #fff;box-shadow:0 4px 16px rgba(28,43,62,.2);z-index:20;background:#dfe7f2;display:none;transform:scaleX(-1)}
-body.ujian #kamKecil{display:block}
-#rec{position:fixed;right:20px;bottom:100px;z-index:21;font-size:11px;font-weight:700;color:#fff;background:var(--bad);padding:2px 8px;border-radius:6px;display:none;letter-spacing:.04em}
-body.ujian #rec{display:block}
-#watermark{position:fixed;inset:0;pointer-events:none;z-index:15;opacity:.09;background-repeat:repeat;display:none}
-body.ujian #watermark{display:block}
+#kamKecil{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#dfe7f2;transform:scaleX(-1);display:block}
+#rec{font-size:10.5px;font-weight:700;color:#fff;background:var(--bad);padding:1px 7px;border-radius:5px;letter-spacing:.04em}
+#watermark{display:none!important}
 
 /* ---------- SELESAI & OVERLAY ---------- */
 .tengah{flex:1;display:grid;place-items:center;padding:24px}
@@ -148,11 +150,14 @@ body.ujian #watermark{display:block}
   .garis{margin:10px 0 8px}
   .masukKaki{padding:4px 16px 10px}
   .topIn{padding:8px 12px}
-  .isiUjian{padding:16px 12px 120px}
+  .isiUjian{grid-template-columns:1fr;padding:12px 12px 40px;gap:12px}
+  .sisiKanan{position:static;order:-1}
+  .kamUjian{flex-direction:row;align-items:center;padding:8px;gap:12px}
+  #kamKecil{width:112px;flex:none}
+  .kamTeks{flex:1}
+  .kamUjianJudul{font-size:13px;gap:8px;justify-content:flex-start}
   #soalBox{padding:18px}
   .teks{font-size:16.5px}
-  #kamKecil{width:96px;right:10px;bottom:10px}
-  #rec{right:14px;bottom:84px}
 }
 @media (max-height:720px) and (max-width:860px){
   .merek .tag{display:none}
@@ -239,9 +244,9 @@ body.ujian #watermark{display:block}
     <div class="merek">
       <div class="logo">
         <svg width="44" height="44" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1d6fe0"/><path d="M18 7l9 3.6v6.2c0 5.6-3.8 9.9-9 11.2-5.2-1.3-9-5.6-9-11.2v-6.2L18 7z" fill="#fff"/><path d="M14 18.2l3 3 5.4-5.6" stroke="#1d6fe0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>ujian online</span>
+        <span><b style="font-weight:800">SIGAP</b><span style="font-weight:500;color:var(--ink)"> Exam</span></span>
       </div>
-      <p class="tag">Kerjakan ujian dengan jujur dan tenang. Jawaban Anda tersimpan otomatis.</p>
+      <p class="tag">Sistem Integritas &amp; Pengawasan Ujian. Kerjakan dengan jujur dan tenang; jawaban tersimpan otomatis.</p>
     </div>
 
     <div class="duaKartu">
@@ -300,6 +305,7 @@ body.ujian #watermark{display:block}
     <div class="prog"><i id="progBar"></i></div>
   </header>
   <main class="isiUjian">
+    <div class="kolomSoal">
     <div class="card" id="soalBox">
       <div class="nomor"><span class="badge" id="badgeNo">Soal 1</span><span id="noSoal"></span></div>
       <div class="teks" id="teks"></div>
@@ -310,11 +316,18 @@ body.ujian #watermark{display:block}
         <button id="btnNext">Berikutnya →</button>
       </div>
     </div>
-    <div class="card" id="gridBox" style="display:none">
-      <div class="muted">Navigasi soal</div>
-      <div class="grid" id="grid"></div>
-    </div>
     <div class="muted" id="ketNav"></div>
+    </div>
+    <aside class="sisiKanan">
+      <div class="card kamUjian">
+        <video id="kamKecil" autoplay muted playsinline></video>
+        <div class="kamTeks"><div class="kamUjianJudul"><span>Kamera pengawas</span><span id="rec">● REC</span></div><div class="ket">Pastikan wajah tetap terlihat.</div></div>
+      </div>
+      <div class="card" id="gridBox" style="display:none">
+        <div class="muted">Navigasi soal</div>
+        <div class="grid" id="grid"></div>
+      </div>
+    </aside>
   </main>
   <div class="kredit">Developed by <b>Yanis Mawardinur</b></div>
 </div>
@@ -385,8 +398,6 @@ body.ujian #watermark{display:block}
   <p id="mIsi" style="margin:0;font-weight:600">Memuat…</p>
 </div></div>
 
-<video id="kamKecil" autoplay muted playsinline></video>
-<div id="rec">● REC</div>
 <div id="watermark"></div>
 
 <script>
@@ -394,6 +405,8 @@ body.ujian #watermark{display:block}
    TEMPEL URL APLIKASI WEB APPS SCRIPT DI SINI (berakhiran /exec)
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycby8RX5JVO-mBc9dFsEpzFXUAwwWje54LeIiSbD_fuIokcB4_-vq_0cAt62WsMTxInEpVw/exec';
+// Mode pratinjau: dibuka dari file di komputer, atau dengan ?demo di alamat. Tidak tersambung ke server.
+const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search);
 
 /* ============================ DASAR ============================ */
 const $ = id => document.getElementById(id);
@@ -420,6 +433,7 @@ const S = { aktif:false, sid:'', nim:'', nama:'', soal:[], idx:0, jawaban:{}, of
 const now = () => Date.now() + S.offset;
 
 async function api(action, data, tries = 1) {
+  if (DEMO) return demoApi(action, data);
   if (API_URL.indexOf('http') !== 0) throw Object.assign(new Error('URL Apps Script belum diisi di index.html (API_URL).'), { server:true });
   let lastErr;
   for (let i = 0; i < tries; i++) {
@@ -435,6 +449,29 @@ async function api(action, data, tries = 1) {
     }
   }
   throw lastErr;
+}
+
+
+/* ============================ MODE PRATINJAU (DEMO) ============================ */
+const DEMO_SOAL = [
+  { id:'1', tipe:'PG', teks:'Satuan percepatan gravitasi yang umum dipakai dalam survei gravitasi adalah…', waktu:0, gambar:'', opsi:[{k:'A',t:'Tesla'},{k:'B',t:'mGal'},{k:'C',t:'Ohm-meter'},{k:'D',t:'Hertz'}] },
+  { id:'2', tipe:'PG', teks:'Koreksi yang memperhitungkan massa batuan antara titik ukur dan bidang datum disebut…', waktu:0, gambar:'', opsi:[{k:'A',t:'Koreksi pasang surut'},{k:'B',t:'Koreksi apungan (drift)'},{k:'C',t:'Koreksi Bouguer'},{k:'D',t:'Koreksi lintang'}] },
+  { id:'3', tipe:'PG', teks:'Anomali Bouguer di daerah pegunungan umumnya bernilai…', waktu:0, gambar:'', opsi:[{k:'A',t:'Positif besar'},{k:'B',t:'Negatif'},{k:'C',t:'Nol'},{k:'D',t:'Tidak dapat ditentukan'}] }
+];
+const DEMO_KUNCI = { '1':'B', '2':'C', '3':'B' };
+let demoPel = 0;
+async function demoApi(action, d) {
+  await sleep(250);
+  if (action === 'start') {
+    if (!d.nim) throw Object.assign(new Error('NIM wajib diisi.'), { server:true });
+    if (String(d.token).toUpperCase() !== 'DEMO') throw Object.assign(new Error('Mode pratinjau: gunakan token DEMO.'), { server:true });
+    return { ok:true, sessionId:'demo', nim:d.nim, nama:'Mahasiswa Contoh', mk:'Metode Gravitasi', judul:'UTS Semester Ganjil 2026', serverNow:Date.now(),
+      deadline:Date.now() + 30 * 60000, qStart:Date.now(), index:0, maks:3, bolehKembali:false, snapshot:90, ai:true, pelanggaran:0, jawaban:{}, questions:DEMO_SOAL };
+  }
+  if (action === 'log') { if ((d.jenis || []).some(j => DIHITUNG.includes(j))) demoPel++; return { ok:true, pelanggaran:demoPel, maks:3, autoSubmit:demoPel >= 3 }; }
+  if (action === 'submit') { let b = 0; Object.keys(DEMO_KUNCI).forEach(k => { if ((d.jawaban || {})[k] === DEMO_KUNCI[k]) b++; }); return { ok:true, tampilkanSkor:true, skor:b, maks:3, nilai:Math.round(b / 3 * 10000) / 100 }; }
+  if (action === 'next') return { ok:true, qStart:Date.now(), index:d.index };
+  return { ok:true };
 }
 
 function tampil(id) { document.querySelectorAll('.layar').forEach(l => l.classList.toggle('aktif', l.id === id)); }
@@ -904,7 +941,7 @@ function mulaiUjian(r) {
     const lokal = JSON.parse(localStorage.getItem('ujian_' + S.sid) || '{}');
     for (const k in lokal) if (lokal[k] && lokal[k] !== S.jawaban[k]) { S.jawaban[k] = lokal[k]; kotor[k] = lokal[k]; }
   } catch (e) {}
-  $('tJudul').textContent = r.judul;
+  $('tJudul').textContent = (r.mk ? r.mk + ' — ' : '') + r.judul;
   $('tPeserta').textContent = S.nama + ' · ' + S.nim;
   pasangWatermark(S.nama + ' · ' + S.nim);
   perbaruiPel();
@@ -962,6 +999,7 @@ $('btnLanjut').onclick = async () => {
 };
 $('btnFS').onclick = async () => { if (await masukFS()) { overlay('ovFS', false); setTimeout(cobaBuka, 300); } };
 
+if (DEMO) document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;top:0;left:0;right:0;z-index:40;background:#fff4de;color:#7a4d00;text-align:center;font-size:12.5px;font-weight:600;padding:5px 10px">Mode pratinjau — isi NIM apa saja dan token <b>DEMO</b>. Tidak tersambung ke server.</div>');
 /* Info perangkat di layar masuk */
 (function () {
   const nama = { laptop:'Laptop / komputer', hp_android:'HP Android', hp_ios:'iPhone / iPad' }[PERANGKAT];
