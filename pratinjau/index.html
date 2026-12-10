@@ -358,7 +358,7 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
     <li>Ujian berjalan dalam mode layar penuh. Keluar dari layar penuh, pindah tab, atau membuka aplikasi lain dicatat sebagai pelanggaran.</li>
     <li>Copy, paste, klik kanan, dan screenshot diblokir dan dicatat.</li>
     <li>Wajah harus terlihat di kamera. HP lain dan orang lain di depan kamera terdeteksi otomatis.</li>
-    <li>Tidak melihat layar lebih dari 1,5 detik (menunduk, menoleh, melirik) memunculkan peringatan; setiap 5 peringatan dihitung 1 pelanggaran.</li>
+    <li id="aturanLihat">Tidak melihat layar lebih dari 1,5 detik (menunduk, menoleh, melirik) memunculkan peringatan; setiap 5 peringatan dihitung 1 pelanggaran.</li>
     <li>Kamera virtual (OBS, ManyCam, dan sejenisnya) tidak diizinkan; gunakan kamera bawaan atau webcam USB.</li>
     <li>Jika pelanggaran mencapai batas, jawaban dikumpulkan otomatis.</li>
     <li>Nama dan NIM Anda tampil sebagai tanda air di layar soal.</li>
@@ -424,7 +424,7 @@ const LABEL = {
   keluar_fullscreen:'Keluar dari layar penuh', split_screen:'Split-screen / jendela diperkecil',
   kamera_mati:'Kamera dimatikan / terputus', kamera_tertutup:'Kamera tertutup / gelap',
   peserta_tidak_terlihat:'Peserta tidak terlihat di kamera', orang_lain:'Ada orang lain di depan kamera',
-  hp_terdeteksi:'HP terdeteksi di depan kamera', menunduk_menoleh:'Tidak melihat layar 5 kali (menunduk/menoleh/melirik)',
+  hp_terdeteksi:'HP terdeteksi di depan kamera', menunduk_menoleh:'Berulang kali tidak melihat layar (menunduk/menoleh/melirik)',
   kamera_virtual:'Kamera virtual (perangkat lunak) terdeteksi'
 };
 const DIHITUNG = Object.keys(LABEL);
@@ -474,7 +474,8 @@ async function demoApi(action, d) {
     if (!d.nim) throw Object.assign(new Error('NIM wajib diisi.'), { server:true });
     if (String(d.token).toUpperCase() !== 'DEMO') throw Object.assign(new Error('Mode pratinjau: gunakan token DEMO.'), { server:true });
     return { ok:true, sessionId:'demo', nim:d.nim, nama:'Mahasiswa Contoh', mk:'Metode Gravitasi', judul:'UTS Semester Ganjil 2026', serverNow:Date.now(),
-      deadline:Date.now() + 30 * 60000, qStart:Date.now(), index:0, maks:3, bolehKembali:false, snapshot:90, ai:true, pelanggaran:0, jawaban:{}, questions:DEMO_SOAL };
+      deadline:Date.now() + 30 * 60000, qStart:Date.now(), index:0, maks:3, bolehKembali:false, snapshot:90, ai:true,
+      lihatDetik: Number(new URLSearchParams(location.search).get('detik')) || 1.5, peringatan: Number(new URLSearchParams(location.search).get('peringatan')) || 5, pelanggaran:0, jawaban:{}, questions:DEMO_SOAL };
   }
   if (action === 'log') { if ((d.jenis || []).some(j => DIHITUNG.includes(j))) demoPel++; return { ok:true, pelanggaran:demoPel, maks:3, autoSubmit:demoPel >= 3 }; }
   if (action === 'submit') { let b = 0; Object.keys(DEMO_KUNCI).forEach(k => { if ((d.jawaban || {})[k] === DEMO_KUNCI[k]) b++; }); return { ok:true, tampilkanSkor:true, skor:b, maks:3, nilai:Math.round(b / 3 * 10000) / 100 }; }
@@ -734,12 +735,21 @@ function tegur(sebab) {
   W.teguran++;
   const n = AMBANG.perPelanggaran, ke = ((W.teguran - 1) % n) + 1;
   document.getElementById('tegurN').textContent = ke + '/' + n;
+  document.getElementById('tegurN').style.display = n > 1 ? '' : 'none';
   document.getElementById('tegurTeks').textContent = ke < n
     ? 'Jika tidak, akan dihitung pelanggaran (' + (n - ke) + ' peringatan lagi).'
     : 'Peringatan ke-' + n + ': dicatat sebagai 1 pelanggaran.';
   const el = document.getElementById('tegur'); el.classList.add('tampil');
   clearTimeout(tegurTimer); tegurTimer = setTimeout(() => { if (!W.fMenyimpang) el.classList.remove('tampil'); }, 2500);
   if (ke === n) langgar('menunduk_menoleh', n + 'x tidak melihat layar (terakhir: ' + sebab.join(', ') + ')');
+}
+// Pengaturan dari dosen (per ujian): berapa detik tidak melihat layar, dan berapa peringatan = 1 pelanggaran
+function aturLihat(detik, per) {
+  const d = Math.min(30, Math.max(0.5, Number(detik) || 1.5)), n = Math.min(20, Math.max(1, Math.round(Number(per) || 5)));
+  AMBANG.lamaMs = d * 1000; AMBANG.perPelanggaran = n;
+  const el = document.getElementById('aturanLihat');
+  if (el) el.textContent = 'Tidak melihat layar lebih dari ' + String(d).replace('.', ',') + ' detik (menunduk, menoleh, melirik) memunculkan peringatan; ' +
+    (n === 1 ? 'setiap peringatan langsung dihitung 1 pelanggaran.' : 'setiap ' + n + ' peringatan dihitung 1 pelanggaran.');
 }
 function tutupTegur() { clearTimeout(tegurTimer); tegurTimer = setTimeout(() => document.getElementById('tegur').classList.remove('tampil'), 800); }
 
@@ -1071,6 +1081,7 @@ function mulaiUjian(r) {
   S.offset = r.serverNow - Date.now(); S.deadline = r.deadline; S.qStart = r.qStart;
   S.idx = Math.min(Math.max(0, r.index), S.soal.length - 1);
   S.pel = r.pelanggaran; S.maks = r.maks; S.bolehKembali = r.bolehKembali; S.snapshot = r.snapshot; S.ai = r.ai;
+  aturLihat(r.lihatDetik, r.peringatan);
   S.jawaban = r.jawaban || {};
   try {   // gabungkan cadangan lokal (jika ada jawaban yang belum sempat terkirim)
     const lokal = JSON.parse(localStorage.getItem('ujian_' + S.sid) || '{}');
