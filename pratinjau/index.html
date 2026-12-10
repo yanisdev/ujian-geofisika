@@ -669,7 +669,11 @@ self.onmessage = async (e) => {
           bawah: ((bs.eyeLookDownLeft || 0) + (bs.eyeLookDownRight || 0)) / 2,
           samping: Math.max(((bs.eyeLookOutLeft || 0) + (bs.eyeLookInRight || 0)) / 2, ((bs.eyeLookInLeft || 0) + (bs.eyeLookOutRight || 0)) / 2),
           pejam: Math.min(bs.eyeBlinkLeft || 0, bs.eyeBlinkRight || 0),
-          lirikBawah: Math.min(bs.eyeLookDownLeft || 0, bs.eyeLookDownRight || 0) };
+          lirikBawah: Math.min(bs.eyeLookDownLeft || 0, bs.eyeLookDownRight || 0),
+          irisY: lm.length > 477 ? (((lm[468].y - (lm[33].y + lm[133].y) / 2) / (Math.hypot(lm[133].x - lm[33].x, lm[133].y - lm[33].y) || 1e-6)) +
+                 ((lm[473].y - (lm[362].y + lm[263].y) / 2) / (Math.hypot(lm[263].x - lm[362].x, lm[263].y - lm[362].y) || 1e-6))) / 2 : 0,
+          kelopak: ((Math.hypot(lm[159].x - lm[145].x, lm[159].y - lm[145].y) / (Math.hypot(lm[133].x - lm[33].x, lm[133].y - lm[33].y) || 1e-6)) +
+                    (Math.hypot(lm[386].x - lm[374].x, lm[386].y - lm[374].y) / (Math.hypot(lm[263].x - lm[362].x, lm[263].y - lm[362].y) || 1e-6))) / 2 };
       });
       self.postMessage({ type: 'hasil', wajah });
     } catch (err) { self.postMessage({ type: 'hasil', wajah: null }); }
@@ -686,7 +690,7 @@ function muatWajah() {
       const d = e.data;
       if (d.type === 'ready') faceSiap = true;
       else if (d.type === 'error') { info('ai_tidak_aktif', 'deteksi wajah: ' + d.msg); faceWorker.terminate(); faceWorker = null; }
-      else if (d.type === 'hasil') { faceSibuk = false; if (d.wajah) prosesWajah(d.wajah, Date.now()); }
+      else if (d.type === 'hasil') { faceSibuk = false; if (d.wajah) { prosesWajah(d.wajah, Date.now()); if (DEBUG) debugTerima(d.wajah); } }
     };
     faceWorker.onerror = e => info('ai_tidak_aktif', 'deteksi wajah: ' + String(e.message || 'worker error'));
     faceWorker.postMessage({ type:'init', base: MP });
@@ -767,6 +771,57 @@ function prosesAI(p) {
   else if (orang === 0) { if (++ai.kosong >= 3 && !ai.fKosong) { ai.fKosong = true; langgar('peserta_tidak_terlihat'); } } else { ai.kosong = 0; ai.fKosong = false; }
   if (!faceSiap && orang >= 2) { if (++ai.ganda >= 2 && !ai.fGanda) { ai.fGanda = true; langgar('orang_lain', orang + ' orang'); } } else { ai.ganda = 0; ai.fGanda = false; }
   if (hp) { if (++ai.hp >= 2 && !ai.fHp) { ai.fHp = true; langgar('hp_terdeteksi'); } } else { ai.hp = 0; ai.fHp = false; }
+}
+
+/* ============ ALAT UJI DETEKSI MATA (hanya muncul dengan ?debug di alamat) ============ */
+const DEBUG = /[?&]debug/.test(location.search);
+let dbgEl = null, dbgRekam = null;
+function debugPanel() {
+  if (dbgEl || !DEBUG) return;
+  document.body.insertAdjacentHTML('beforeend', `<div id="dbg" style="position:fixed;right:10px;bottom:10px;z-index:1000;width:300px;background:#0f1b2d;color:#e6eefb;border-radius:12px;padding:12px 14px;font:12.5px/1.45 ui-monospace,Menlo,monospace;box-shadow:0 8px 30px rgba(0,0,0,.3)">
+    <div style="font:700 13px system-ui;margin-bottom:6px">Alat uji deteksi mata</div>
+    <div id="dbgNilai">menunggu wajah…</div>
+    <div id="dbgArah" style="margin:8px 0;padding:8px;border-radius:8px;background:#1c2d47;font:600 13px system-ui;min-height:20px"></div>
+    <button id="dbgMulai" style="width:100%;padding:8px;font:600 13px system-ui;border-radius:8px;border:0;background:#3b8cff;color:#fff;cursor:pointer">Mulai rekam uji (20 detik)</button>
+    <textarea id="dbgHasil" readonly style="display:none;width:100%;height:120px;margin-top:8px;font:11px ui-monospace,monospace;border-radius:6px;padding:6px"></textarea>
+  </div>`);
+  dbgEl = document.getElementById('dbg');
+  document.getElementById('dbgMulai').onclick = debugMulai;
+}
+const DBG_FASE = [['layar', 'Tatap layar seperti biasa', 5000], ['lirik', 'LIRIK KE BAWAH, kepala tetap tegak', 5000],
+                  ['pejam', 'PEJAMKAN MATA, kepala tegak', 5000], ['nunduk', 'MENUNDUK (kepala turun)', 5000]];
+function debugMulai() {
+  dbgRekam = { i: 0, mulai: Date.now(), data: {} };
+  document.getElementById('dbgMulai').disabled = true;
+  document.getElementById('dbgHasil').style.display = 'none';
+}
+const r2 = x => (Math.round(x * 100) / 100).toFixed(2);
+function debugTerima(w) {
+  debugPanel();
+  const f = w.length ? w.reduce((a, b) => b.lebar > a.lebar ? b : a) : null;
+  const B = W.base || {};
+  document.getElementById('dbgNilai').innerHTML = !f ? 'wajah tidak terlihat' :
+    `kedip(min) ${r2(f.pejam)} | lirikBawah ${r2(f.lirikBawah)}<br>bawah(rata) ${r2(f.bawah)} (awal ${B.bawah != null ? r2(B.bawah) : '–'})<br>` +
+    `irisY ${r2(f.irisY)} | kelopak ${r2(f.kelopak)}<br>pitch ${r2(f.pitch)} (awal ${B.pitch != null ? r2(B.pitch) : '–'}) | yaw ${r2(f.yaw)}<br>` +
+    `status: ${W.base ? (W.menyimpangSejak ? '<b style="color:#ffb44d">menyimpang</b>' : 'normal') : 'kalibrasi…'}`;
+  if (!dbgRekam) return;
+  const t = Date.now() - dbgRekam.mulai; let acc = 0, fase = null;
+  for (const fz of DBG_FASE) { if (t < acc + fz[2]) { fase = fz; break; } acc += fz[2]; }
+  const arah = document.getElementById('dbgArah');
+  if (!fase) {
+    const baris = ['fase   kedip lirikB bawah irisY kelop pitch'];
+    for (const [k] of DBG_FASE) {
+      const d = dbgRekam.data[k] || [];
+      const med = key => { const v = d.map(x => x[key]).sort((a, b) => a - b); return v.length ? r2(v[v.length >> 1]) : ' –  '; };
+      baris.push(`${k.padEnd(6)} ${med('pejam')}  ${med('lirikBawah')}  ${med('bawah')} ${med('irisY')} ${med('kelopak')} ${med('pitch')}  n=${d.length}`);
+    }
+    const h = document.getElementById('dbgHasil'); h.value = baris.join('\n'); h.style.display = 'block';
+    arah.textContent = 'Selesai. Kirim angka di bawah ini ke Claude (salin atau foto).';
+    document.getElementById('dbgMulai').disabled = false; dbgRekam = null; return;
+  }
+  const sisa = Math.ceil((acc + fase[2] - t) / 1000);
+  arah.textContent = fase[1] + ' … ' + sisa;
+  if (f && t - acc > 1200) (dbgRekam.data[fase[0]] = dbgRekam.data[fase[0]] || []).push(f);   // abaikan 1,2 dtk awal tiap fase
 }
 
 /* ============================ PELANGGARAN ============================ */
