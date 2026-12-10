@@ -565,26 +565,43 @@ setInterval(() => {
 
 // Deteksi kamera ditutup / gelap
 const kcv = document.createElement('canvas'); kcv.width = 32; kcv.height = 24;
-// Lensa dianggap tertutup bila gambar gelap ATAU rata tanpa detail (jari/kertas/selotip menutup lensa)
-const TUTUP = { gelap: 22, rata: 7, lamaMs: 500 };
+// Lensa dianggap tertutup bila: gelap, ATAU rata tanpa bentuk (jari/kertas/selotip), ATAU kecerahan & kontras
+// kontrasnya tiba-tiba anjlok dibanding keadaan normal (kamera menaikkan kecerahan otomatis saat ditutup -> abu-abu berbintik).
+const TUTUP = { gelap: 22, rata: 5, turunKontras: 0.25, lamaMs: 500 };
+const kamNormal = { b: 0, sd: 0, n: 0 };
 function nilaiKamera(d) {
-  let t = 0, t2 = 0; const n = d.length / 4;
-  for (let i = 0; i < d.length; i += 4) { const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; t += y; t2 += y * y; }
-  const b = t / n, sd = Math.sqrt(Math.max(0, t2 / n - b * b));
-  return { b, sd, tertutup: b < TUTUP.gelap || sd < TUTUP.rata };
+  // rata-rata per blok 4x4 piksel (32x24 -> 8x6) supaya bintik/noise kamera hilang, yang tersisa bentuk besar
+  const blok = new Float32Array(48); let t = 0;
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 32; x++) {
+    const i = (y * 32 + x) * 4, v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    blok[(y >> 2) * 8 + (x >> 2)] += v / 16; t += v;
+  }
+  const b = t / 768; let v2 = 0;
+  for (let i = 0; i < 48; i++) v2 += (blok[i] - b) * (blok[i] - b);
+  const sd = Math.sqrt(v2 / 48);
+  let sebab = '';
+  if (b < TUTUP.gelap) sebab = 'gelap';
+  else if (sd < TUTUP.rata) sebab = 'gambar rata';
+  else if (kamNormal.n >= 8 && sd < kamNormal.sd * TUTUP.turunKontras) sebab = 'kontras anjlok (lensa tertutup)';
+  return { b, sd, tertutup: !!sebab, sebab };
 }
-let tutupSejak = 0, gelapDicatat = false;
+let tutupSejak = 0, gelapDicatat = false, kamTerakhir = null;
 setInterval(() => {
   if (!S.aktif || document.hidden || !vid.videoWidth) return;
   const x = kcv.getContext('2d', { willReadFrequently:true }); x.drawImage(vid, 0, 0, 32, 24);
-  const k = nilaiKamera(x.getImageData(0, 0, 32, 24).data), now = Date.now();
+  const k = nilaiKamera(x.getImageData(0, 0, 32, 24).data), now = Date.now(); kamTerakhir = k;
   if (k.tertutup) {
     if (!tutupSejak) tutupSejak = now;
     if (now - tutupSejak >= TUTUP.lamaMs && !gelapDicatat) {
       gelapDicatat = true;
-      langgar('kamera_tertutup', (k.b < TUTUP.gelap ? 'gelap' : 'gambar rata') + ', kecerahan ' + Math.round(k.b) + ', kontras ' + Math.round(k.sd));
+      langgar('kamera_tertutup', k.sebab + ', kecerahan ' + Math.round(k.b) + ', kontras ' + Math.round(k.sd));
     }
-  } else { tutupSejak = 0; gelapDicatat = false; }
+  } else {
+    tutupSejak = 0; gelapDicatat = false;
+    // perbarui patokan normal secara perlahan (rata-rata bergerak)
+    const w = kamNormal.n < 8 ? 1 / (kamNormal.n + 1) : 0.05;
+    kamNormal.b += (k.b - kamNormal.b) * w; kamNormal.sd += (k.sd - kamNormal.sd) * w; kamNormal.n++;
+  }
 }, 250);
 
 // Foto acak berkala
@@ -830,6 +847,7 @@ function debugTerima(w) {
   document.getElementById('dbgNilai').innerHTML = !f ? 'wajah tidak terlihat' :
     `kedip(min) ${r2(f.pejam)} | lirikBawah ${r2(f.lirikBawah)}<br>bawah(rata) ${r2(f.bawah)} (awal ${B.bawah != null ? r2(B.bawah) : '–'})<br>` +
     `irisY ${r2(f.irisY)} | kelopak ${r2(f.kelopak)} (awal ${B.kelopak != null ? r2(B.kelopak) : '–'})<br>pitch ${r2(f.pitch)} (awal ${B.pitch != null ? r2(B.pitch) : '–'}) | yaw ${r2(f.yaw)}<br>` +
+    `kamera: terang ${kamTerakhir ? Math.round(kamTerakhir.b) : '–'} kontras ${kamTerakhir ? kamTerakhir.sd.toFixed(1) : '–'} (normal ${kamNormal.n ? Math.round(kamNormal.b) + '/' + kamNormal.sd.toFixed(1) : '–'})${kamTerakhir && kamTerakhir.tertutup ? ' <b style="color:#ff7b7b">TERTUTUP</b>' : ''}<br>` +
     `status: ${W.base ? (f.pejam > AMBANG.pejam && f.kelopak < W.base.kelopak * AMBANG.kelopakPejam ? '<b style="color:#7fd3a8">pejam (diabaikan)</b>' : W.menyimpangSejak ? '<b style="color:#ffb44d">menyimpang</b>' : 'normal') : 'kalibrasi…'}`;
   if (!dbgRekam) return;
   const t = Date.now() - dbgRekam.mulai; let acc = 0, fase = null;
