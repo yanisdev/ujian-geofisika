@@ -20,6 +20,7 @@ button.sek:hover:not(:disabled){background:var(--biru-50);border-color:#b9cff0}
 button.bahaya{background:#fff;color:var(--bad);border-color:#f2c6c6}
 button.bahaya:hover:not(:disabled){background:var(--bad-bg)}
 button.kecil{padding:5px 10px;font-size:13px}
+@keyframes kedip{0%,100%{background:transparent}50%{background:#fde2e2}}tr.kedip td,.logItem.kedip{animation:kedip .9s ease-in-out 3}
 button.ikon{padding:5px 8px;background:#fff;color:var(--muted);border-color:var(--line)}
 button.ikon:hover:not(:disabled){background:var(--biru-50);color:var(--biru)}
 button:disabled{opacity:.5;cursor:not-allowed}
@@ -292,9 +293,10 @@ td input{padding:6px 9px}
     <!-- Pantau -->
     <section id="tPantau" class="hidden">
       <div class="ringkas" id="ringkas"></div>
-      <div class="toolbar"><b>Peserta yang sudah masuk</b><div class="sp"></div><label class="sw"><input type="checkbox" id="autoRef" checked><i></i>Segarkan otomatis</label><button class="sek kecil" onclick="muatPantau()">Segarkan</button></div>
+      <div class="toolbar"><input id="pesanTeks" maxlength="500" placeholder="Pesan ke semua peserta, mis. Soal no. 5: pilihan C seharusnya 25 m" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')kirimPesan()"><button class="kecil" id="btnPesan" onclick="kirimPesan()">Kirim pesan</button></div>
+      <div class="toolbar"><b>Peserta yang sudah masuk</b><div class="sp"></div><label class="muted" style="font-size:13px">Tambah waktu <input id="tambahMnt" type="number" min="1" max="240" value="10" style="width:64px;padding:4px 6px"> menit</label><label class="sw"><input type="checkbox" id="bunyiPel" checked><i></i>Bunyi pelanggaran</label><label class="sw"><input type="checkbox" id="autoRef" checked><i></i>Segarkan otomatis</label><button class="sek kecil" onclick="muatPantau()">Segarkan</button></div>
       <div class="dua" style="grid-template-columns:minmax(0,1fr) 360px">
-        <div class="card" style="padding:0;overflow:hidden"><div class="tblWrap" style="border:0;border-radius:0"><table><thead><tr><th>NIM</th><th>Nama</th><th>Status</th><th>Soal</th><th>Pelanggaran</th><th>Terakhir aktif</th><th></th></tr></thead><tbody id="mBody"></tbody></table></div></div>
+        <div class="card" style="padding:0;overflow:hidden"><div class="tblWrap" style="border:0;border-radius:0"><table><thead><tr><th>NIM</th><th>Nama</th><th>Status</th><th>Soal</th><th>Sisa waktu</th><th>Pelanggaran</th><th>Terakhir aktif</th><th></th></tr></thead><tbody id="mBody"></tbody></table></div></div>
         <div class="card"><div class="seksi" style="margin-top:0">Catatan pelanggaran terbaru</div><div class="logList" id="logList"></div></div>
       </div>
     </section>
@@ -350,7 +352,7 @@ td input{padding:6px 9px}
    ===================================================================== */
 // SIGAP Exam v7: data di Firebase (sigap-fb.js); dosen login dengan akun Google.
 const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search);
-const FB = DEMO ? null : import('./sigap-fb.js?v=9');
+const FB = DEMO ? null : import('./sigap-fb.js?v=10');
 let FBm = null; if (FB) FB.then(m => { FBm = m; }).catch(() => {});   // modul siap lebih awal: jendela login Google dibuka langsung saat klik
 
 const $ = id => document.getElementById(id);
@@ -468,7 +470,7 @@ function gantiTab(t) {
   st.tab = t; clearInterval(st.timer);
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('aktif', a.dataset.t === t));
   ['atur','peserta','soal','pantau','hasil'].forEach(x => $('t' + x[0].toUpperCase() + x.slice(1)).classList.toggle('hidden', x !== t));
-  if (t === 'pantau') { muatPantau(); st.timer = setInterval(() => { if ($('autoRef').checked) muatPantau(true); }, 15000); }
+  if (t === 'pantau') { pantauLog = null; muatPantau(); st.timer = setInterval(() => { if ($('autoRef').checked) muatPantau(true); }, 4000); }
   if (t === 'hasil') muatHasil();
 }
 async function ubahAktif(v) {
@@ -627,17 +629,54 @@ async function muatPantau(diam) {
     $('ringkas').innerHTML = [['Peserta', r.nPeserta], ['Sedang ujian', sedang], ['Selesai', selesai], ['Belum mulai', Math.max(0, r.nPeserta - r.sesi.length)], ['Total pelanggaran', totPel]]
       .map(([a, b]) => `<div class="card"><b>${b}</b><span>${a}</span></div>`).join('');
     const maks = st.cur.maks;
-    $('mBody').innerHTML = r.sesi.length ? r.sesi.sort((a, b) => b.pelanggaran - a.pelanggaran).map(s => `<tr>
+    // Pelanggaran baru sejak pembaruan terakhir: bunyi + sorot baris + angka di judul tab
+    const baruLog = pantauLog ? r.log.filter(l => l.id && !pantauLog.has(l.id)) : [];
+    pantauLog = new Set(r.log.map(l => l.id));
+    const baruNim = new Set(baruLog.filter(l => l.dihitung).map(l => l.nim));
+    if (baruNim.size) { if ($('bunyiPel').checked) bunyiPantau(); if (document.hidden) { belumDilihat += baruNim.size; judulTab(); } }
+    const sekarang = Date.now();
+    $('mBody').innerHTML = r.sesi.length ? r.sesi.sort((a, b) => b.pelanggaran - a.pelanggaran).map(s => `<tr class="${baruNim.has(s.nim) ? 'kedip' : ''}">
       <td>${esc(s.nim)}</td><td>${esc(s.nama)}</td>
-      <td>${s.status === 'AKTIF' ? '<span class="pill">Sedang ujian</span>' : '<span class="pill ok">Selesai</span>'}</td>
+      <td>${s.status === 'AKTIF' ? '<span class="pill">Sedang ujian</span>' : `<span class="pill ${/pengawas/i.test(s.alasan) ? 'warn' : 'ok'}" title="${esc(s.alasan)}">${/pengawas/i.test(s.alasan) ? 'Dihentikan' : 'Selesai'}</span>`}</td>
       <td>${s.status === 'AKTIF' ? s.soalKe + '/' + r.nSoal : '–'}</td>
+      <td class="muted">${s.status === 'AKTIF' && s.deadline ? sisaMnt(s.deadline - sekarang) : '–'}</td>
       <td><span class="pill ${s.pelanggaran === 0 ? 'ok' : s.pelanggaran >= maks ? 'bad' : 'warn'}">${s.pelanggaran}</span></td>
       <td class="muted">${jamS(s.aktif)}</td>
-      <td><button class="ikon" title="Izinkan ujian ulang" onclick="resetMhs('${esc(s.nim)}','${esc(s.nama)}')">↺</button></td></tr>`).join('')
-      : `<tr><td colspan="7" class="kosong">Belum ada mahasiswa yang masuk.</td></tr>`;
-    $('logList').innerHTML = r.log.length ? r.log.map(l => `<div class="logItem"><span class="w">${jamS(l.waktu)}</span><div style="flex:1"><b>${esc(l.nama)}</b> <span class="muted">${esc(l.nim)}</span><br>${esc(l.ket)} ${l.dihitung ? '<span class="pill warn">dihitung</span>' : ''}</div>${/^https?:/.test(l.foto) ? `<a href="${esc(l.foto)}" target="_blank" rel="noopener">Foto</a>` : ''}</div>`).join('')
+      <td style="white-space:nowrap">${s.status === 'AKTIF' ? `<button class="ikon" title="Tambah waktu" onclick="tambahWaktu('${esc(s.nim)}','${esc(s.nama)}')">+⏱</button><button class="ikon" title="Hentikan ujian" style="color:var(--bad)" onclick="hentiMhs('${esc(s.nim)}','${esc(s.nama)}')">■</button>` : ''}<button class="ikon" title="Izinkan ujian ulang" onclick="resetMhs('${esc(s.nim)}','${esc(s.nama)}')">↺</button></td></tr>`).join('')
+      : `<tr><td colspan="8" class="kosong">Belum ada mahasiswa yang masuk.</td></tr>`;
+    $('logList').innerHTML = r.log.length ? r.log.map(l => `<div class="logItem${l.id && baruLog.some(b => b.id === l.id) ? ' kedip' : ''}"><span class="w">${jamS(l.waktu)}</span><div style="flex:1"><b>${esc(l.nama)}</b> <span class="muted">${esc(l.nim)}</span><br>${esc(l.ket)} ${l.dihitung ? '<span class="pill warn">dihitung</span>' : ''}</div>${/^https?:/.test(l.foto) ? `<a href="${esc(l.foto)}" target="_blank" rel="noopener">Foto</a>` : ''}</div>`).join('')
       : '<div class="muted">Belum ada catatan.</div>';
   } catch (e) { if (!diam) toast(e.message, 1); }
+}
+let pantauLog = null, belumDilihat = 0, audioPantau = null;
+const sisaMnt = d => d <= 0 ? 'habis' : (d >= 3600000 ? Math.floor(d / 3600000) + ' j ' : '') + Math.floor(d % 3600000 / 60000) + ' mnt';
+function judulTab() { document.title = (belumDilihat ? '(' + belumDilihat + ') ' : '') + 'Panel Dosen · SIGAP Exam'; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { belumDilihat = 0; judulTab(); } });
+function bunyiPantau() {
+  try {
+    audioPantau = audioPantau || new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.18].forEach(dt => { const o = audioPantau.createOscillator(), g = audioPantau.createGain(); o.frequency.value = 880; g.gain.value = 0.12;
+      o.connect(g); g.connect(audioPantau.destination); o.start(audioPantau.currentTime + dt); o.stop(audioPantau.currentTime + dt + 0.12); });
+  } catch (e) {}
+}
+document.addEventListener('click', () => { if (!audioPantau) try { audioPantau = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }, { once: true });
+async function kirimPesan() {
+  const teks = $('pesanTeks').value.trim(); if (!teks) return toast('Tulis pesannya dulu', 1);
+  const b = $('btnPesan'); b.disabled = true;
+  try { await api('a_pesan', { kode: st.cur.kode, teks }); $('pesanTeks').value = ''; toast('Pesan terkirim ke semua peserta yang sedang ujian'); } catch (e) { toast(e.message, 1); }
+  b.disabled = false;
+}
+function tambahWaktu(nim, nama) {
+  const m = Math.min(240, Math.max(1, Math.round(Number($('tambahMnt').value) || 10)));
+  konfirmasi('Tambah waktu ' + m + ' menit?', `Waktu ujian ${nama} (${nim}) ditambah ${m} menit. Mahasiswa melihat pemberitahuan di layarnya.`, async () => {
+    try { await api('a_tambahWaktu', { kode: st.cur.kode, nim, menit: m }); toast('Waktu ' + nama + ' ditambah ' + m + ' menit'); muatPantau(true); } catch (e) { toast(e.message, 1); }
+  });
+}
+function hentiMhs(nim, nama) {
+  konfirmasi('Hentikan ujian ' + nama + '?', `Ujian ${nama} (${nim}) langsung dikumpulkan dengan keterangan "Dihentikan pengawas". Jawaban yang sudah diisi tetap tersimpan. Bisa diizinkan mengulang lewat tombol ↺.`, async () => {
+    toast('Menghentikan ujian ' + nama + '…');
+    try { const r = await api('a_henti', { kode: st.cur.kode, nim }); toast(r.sendiri ? 'Ujian ' + nama + ' dihentikan' : 'Ujian ' + nama + ' dihentikan (perangkatnya tidak menanggapi)'); muatPantau(true); } catch (e) { toast(e.message, 1); }
+  });
 }
 function resetMhs(nim, nama) {
   konfirmasi('Izinkan ujian ulang?', `Sesi ${nama} (${nim}) akan dihapus sehingga ia bisa mengulang ujian dari awal. Baris hasil dan catatan pelanggaran sebelumnya tetap tersimpan.`, async () => {
@@ -757,12 +796,14 @@ async function demoApi(b) {
     case 'a_peserta': demo.peserta[b.kode] = JSON.parse(JSON.stringify(b.peserta)); return { ok:true, jumlah: b.peserta.length };
     case 'a_soal': { for (let i = 0; i < b.soal.length; i++) { const q = b.soal[i]; if (!q.teks) return { ok:false, error:`Soal nomor ${i + 1} belum ada pertanyaannya.` }; if (q.tipe === 'PG' && (!q.kunci || !(q.opsi || {})[q.kunci])) return { ok:false, error:`Kunci jawaban soal nomor ${i + 1} belum dipilih atau pilihannya kosong.` }; } demo.soal[b.kode] = JSON.parse(JSON.stringify(b.soal)); return { ok:true, jumlah: b.soal.length }; }
     case 'a_pantau': { const p = demo.peserta[b.kode] || []; const t = Date.now();
-      const sesi = p.slice(0, 3).map((x, i) => ({ nim:x.nim, nama:x.nama, status: i === 2 ? 'SELESAI' : 'AKTIF', soalKe: i + 1, pelanggaran: [0, 2, 1][i], aktif: t - i * 40000, mulai: t - 600000 }));
-      return { ok:true, sesi, nPeserta: p.length, nSoal:(demo.soal[b.kode] || []).length, log: sesi.length ? [{ waktu:t - 50000, nim:sesi[1].nim, nama:sesi[1].nama, ket:'Pindah tab / aplikasi diminimize', dihitung:true, foto:'https://drive.google.com/' }, { waktu:t - 120000, nim:sesi[1].nim, nama:sesi[1].nama, ket:'Shortcut screenshot (Win/Cmd + Shift)', dihitung:true, foto:'https://drive.google.com/' }, { waktu:t - 200000, nim:sesi[0].nim, nama:sesi[0].nama, ket:'Mencoba paste', dihitung:false, foto:'' }] : [] }; }
+      const sesi = p.slice(0, 3).map((x, i) => ({ nim:x.nim, nama:x.nama, status: i === 2 ? 'SELESAI' : 'AKTIF', deadline: t + (25 - i * 7) * 60000, soalKe: i + 1, pelanggaran: [0, 2, 1][i], aktif: t - i * 40000, mulai: t - 600000 }));
+      return { ok:true, sesi, nPeserta: p.length, nSoal:(demo.soal[b.kode] || []).length, log: sesi.length ? [{ id:'d1', waktu:t - 50000, nim:sesi[1].nim, nama:sesi[1].nama, ket:'Pindah tab / aplikasi diminimize', dihitung:true, foto:'https://drive.google.com/' }, { id:'d2', waktu:t - 120000, nim:sesi[1].nim, nama:sesi[1].nama, ket:'Shortcut screenshot (Win/Cmd + Shift)', dihitung:true, foto:'https://drive.google.com/' }, { id:'d3', waktu:t - 200000, nim:sesi[0].nim, nama:sesi[0].nama, ket:'Mencoba paste', dihitung:false, foto:'' }] : [] }; }
     case 'a_hasil': { const p = demo.peserta[b.kode] || []; const header = ['Waktu Kirim','NIM','Nama','Perangkat','Mulai','Selesai','Durasi (menit)','Cara Selesai','Jumlah Pelanggaran','Skor PG','Maks PG','Nilai PG (0-100)','Nilai Esai (isi manual)','Folder Foto'];
       demo.hasilHapus = demo.hasilHapus || {}; const hh = demo.hasilHapus[b.kode] || [];
       return { ok:true, header, url:'https://docs.google.com/spreadsheets/', rows: p.slice(2, 5).filter(x => !hh.includes(x.nim) && !hh.includes('*')).map((x, i) => ['10/12/2026 10:4' + i, x.nim, x.nama, 'laptop', '', '', String(38 + i * 7), i === 1 ? 'Otomatis: batas pelanggaran tercapai' : 'Dikumpulkan sendiri', String(i), String(2 - (i % 2)), '2', String(100 - (i % 2) * 50), '', '']) }; }
     case 'a_reset': return { ok:true };
+    case 'a_tambahWaktu': case 'a_pesan': return { ok:true };
+    case 'a_henti': return { ok:true, sendiri:true };
     case 'a_hapusHasil': { demo.hasilHapus = demo.hasilHapus || {}; const hh = demo.hasilHapus[b.kode] = demo.hasilHapus[b.kode] || []; hh.push(b.semua ? '*' : b.nim); return { ok:true, hasil: b.semua ? 3 : 1, sesi: 1 }; }
     case 'a_hapus': demo.ujian = demo.ujian.filter(u => u.kode !== b.kode); return { ok:true };
     case 'a_dosenList': return { ok:true, dosen: demo.dosen };

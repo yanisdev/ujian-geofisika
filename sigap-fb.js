@@ -64,7 +64,7 @@ export async function gas(action, data, tries = 1, olehDosen = false) {
 /* ============================ MAHASISWA ============================ */
 const DIHITUNG = ['pindah_tab', 'fokus_hilang', 'printscreen', 'shortcut_screenshot', 'keluar_fullscreen', 'split_screen',
   'kamera_mati', 'kamera_tertutup', 'peserta_tidak_terlihat', 'orang_lain', 'hp_terdeteksi', 'menunduk_menoleh', 'kamera_virtual'];
-const M = { kode: '', nim: '', nama: '', u: null, pel: 0, deadline: 0, offset: 0 };
+const M = { kode: '', nim: '', nama: '', u: null, pel: 0, deadline: 0, offset: 0, dengar: null };
 const ref = (...p) => doc(dbM, 'ujian', M.kode, ...p);
 
 export async function masukAnonim() {
@@ -229,6 +229,19 @@ async function mhsSubmit(d) {
     const r = await gas('nilai', { kode: M.kode, nim: M.nim }, 5);
     return { ok: true, tampilkanSkor: !!r.tampilkanSkor, skor: r.skor, maks: r.maks, nilai: r.nilai };
   } catch (e) { return { ok: true, tampilkanSkor: false, nilaiTertunda: true }; }
+}
+
+/** Dengarkan kendali pengawas (tambah waktu, hentikan, pesan) dari dokumen ujian. Hanya berubah saat dosen bertindak. */
+export function mhsDengar(cb) {
+  if (M.dengar) M.dengar();
+  if (!M.kode || !M.nim) return () => {};
+  M.dengar = onSnapshot(doc(dbM, 'ujian', M.kode), x => {
+    const k = (x.data() || {}).kontrol || {};
+    const deadline = Number((k.tambah || {})[M.nim]) || 0;
+    if (deadline > M.deadline) M.deadline = deadline;
+    cb({ pesan: k.pesan || null, deadline, henti: Number((k.henti || {})[M.nim]) || 0 });
+  }, () => {});
+  return () => { if (M.dengar) { M.dengar(); M.dengar = null; } };
 }
 
 /** Pengganti api() Apps Script lama untuk halaman mahasiswa — bentuk jawaban sama. */
@@ -454,8 +467,9 @@ const DA = {
     await tungguLive(L);
     const u = (await getDoc(uRef(p.kode))).data() || {};
     const sesi = [...L.sesi.values()].map(s => ({ nim: s.nim, nama: s.nama, status: s.status, perangkat: s.perangkat,
-      mulai: ms(s.mulai), soalKe: s.soalKe || 1, pelanggaran: s.pelanggaran || 0, aktif: ms(s.aktif), selesai: ms(s.selesai) }));
-    const log = L.log.map(l => ({ waktu: ms(l.waktu), nim: l.nim, nama: l.nama,
+      mulai: ms(s.mulai), soalKe: s.soalKe || 1, pelanggaran: s.pelanggaran || 0, aktif: ms(s.aktif), selesai: ms(s.selesai),
+      deadline: s.deadline || 0, alasan: s.alasan || '' }));
+    const log = L.log.map(l => ({ id: l.id, waktu: ms(l.waktu), nim: l.nim, nama: l.nama,
       ket: (l.jenis || []).map(j => LABEL_LOG[j] || j).join(', ') + (l.detail ? ' — ' + l.detail : ''), dihitung: !!l.dihitung, foto: l.foto || '' }));
     return { sesi, log, nPeserta: u.nPeserta || 0, nSoal: u.jumlahSoal > 0 ? Math.min(u.jumlahSoal, u.nSoal || 0) : (u.nSoal || 0) };
   },
@@ -465,6 +479,33 @@ const DA = {
     const ak = (await getDocs(query(collection(db, 'ujian', k, 'akses'), where('nim', '==', nim)))).docs;
     await hapusSemua(ak);
     await deleteDoc(doc(db, 'ujian', k, 'sesi', nim));
+    await updateDoc(uRef(k), { ['kontrol.tambah.' + nim]: deleteField(), ['kontrol.henti.' + nim]: deleteField() }).catch(() => {});
+    return {};
+  },
+
+  /* ---------- Kendali pengawas saat ujian berlangsung ---------- */
+  async a_tambahWaktu(p) {
+    const k = p.kode, nim = String(p.nim), menit = angka(p.menit, 1, 240, 10);
+    const sRef = doc(db, 'ujian', k, 'sesi', nim), s = (await getDoc(sRef)).data();
+    if (!s) throw errS('Sesi tidak ditemukan.');
+    if (s.status !== 'AKTIF') throw errS(s.nama + ' sudah selesai ujian.');
+    const baru = Math.max(s.deadline || 0, Date.now()) + menit * 60000;
+    await updateDoc(sRef, { deadline: Math.floor(baru) });
+    await updateDoc(uRef(k), { ['kontrol.tambah.' + nim]: Math.floor(baru) });
+    return { deadline: Math.floor(baru) };
+  },
+  async a_henti(p) {
+    const k = p.kode, nim = String(p.nim);
+    const sRef = doc(db, 'ujian', k, 'sesi', nim);
+    await updateDoc(uRef(k), { ['kontrol.henti.' + nim]: Date.now() });   // halaman mahasiswa menyimpan jawaban terakhir lalu mengumpulkan sendiri
+    for (let i = 0; i < 8; i++) { await sleep(1000); const s = (await getDoc(sRef)).data(); if (!s || s.status !== 'AKTIF') return { sendiri: true }; }
+    await updateDoc(sRef, { status: 'SELESAI', selesai: serverTimestamp(), alasan: 'Dihentikan pengawas', aktif: serverTimestamp() });   // peserta tidak menanggapi (offline)
+    return { sendiri: false };
+  },
+  async a_pesan(p) {
+    const teks = String(p.teks || '').trim().slice(0, 500);
+    if (!teks) throw errS('Tulis pesannya dulu.');
+    await updateDoc(uRef(p.kode), { 'kontrol.pesan': { teks, t: Date.now() } });
     return {};
   },
 
