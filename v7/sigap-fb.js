@@ -19,12 +19,18 @@ export const firebaseConfig = {
 // URL Apps Script "SIGAP Exam Firebase" (foto bukti, nilai, ekspor ke Sheet)
 export const GAS_URL = 'https://script.google.com/macros/s/AKfycbwA8gkB4gazPWcaqvvNgIaY8OzsLK7ZxxQMsIpLEOnxJCmsYfmeOb_45Q26fORcaxGL/exec';
 
+// Dua "aplikasi" Firebase terpisah: dosen (login Google) dan mahasiswa (login anonim).
+// Halaman mahasiswa & Panel Dosen ada di alamat yang sama, jadi tanpa ini login mahasiswa
+// akan MENIMPA login dosen di peramban yang sama (aksi dosen lalu ditolak).
 const app = initializeApp(firebaseConfig);
 const auth = A.getAuth(app);
 const db = F.initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+const appM = initializeApp(firebaseConfig, 'mahasiswa');
+const authM = A.getAuth(appM);
+const dbM = F.initializeFirestore(appM, { experimentalAutoDetectLongPolling: true });
 const { doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, query, where,
         serverTimestamp, increment, onSnapshot, getCountFromServer, deleteField } = F;
-export { db, auth, F, A };
+export { db, auth, dbM, authM, F, A };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errS = (pesan, kode) => Object.assign(new Error(pesan), { server: true, kode: kode || '' });
@@ -32,11 +38,12 @@ const ditolak = e => e && (e.code === 'permission-denied' || /permission/i.test(
 const ms = t => (t && t.toMillis) ? t.toMillis() : (Number(t) || 0);
 
 /** Kirim ke Apps Script (dengan token login Firebase). */
-export async function gas(action, data, tries = 1) {
+export async function gas(action, data, tries = 1, olehDosen = false) {
   let last;
+  const au = olehDosen ? auth : authM;
   for (let i = 0; i < tries; i++) {
     try {
-      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : '';
+      const idToken = au.currentUser ? await au.currentUser.getIdToken() : '';
       const ctl = new AbortController(), batas = setTimeout(() => ctl.abort(), 20000);   // jangan menunggu selamanya
       let j;
       try {
@@ -58,13 +65,12 @@ export async function gas(action, data, tries = 1) {
 const DIHITUNG = ['pindah_tab', 'fokus_hilang', 'printscreen', 'shortcut_screenshot', 'keluar_fullscreen', 'split_screen',
   'kamera_mati', 'kamera_tertutup', 'peserta_tidak_terlihat', 'orang_lain', 'hp_terdeteksi', 'menunduk_menoleh', 'kamera_virtual'];
 const M = { kode: '', nim: '', nama: '', u: null, pel: 0, deadline: 0, offset: 0 };
-const ref = (...p) => doc(db, 'ujian', M.kode, ...p);
+const ref = (...p) => doc(dbM, 'ujian', M.kode, ...p);
 
 export async function masukAnonim() {
-  await (auth.authStateReady ? auth.authStateReady() : sleep(300));
-  if (auth.currentUser) return auth.currentUser;
-  await A.setPersistence(auth, A.browserLocalPersistence).catch(() => {});
-  try { return (await A.signInAnonymously(auth)).user; }
+  await (authM.authStateReady ? authM.authStateReady() : sleep(300));
+  if (authM.currentUser) return authM.currentUser;
+  try { return (await A.signInAnonymously(authM)).user; }
   catch (e) {
     if (/too-many-requests/.test(e.code || e.message)) throw errS('Terlalu banyak perangkat baru dari jaringan yang sama. Tunggu sebentar lalu coba lagi, atau gunakan data seluler. Pengawas dapat menaikkan kuota di Firebase.', 'KUOTA');
     throw e;
@@ -72,7 +78,7 @@ export async function masukAnonim() {
 }
 /** Selisih jam perangkat terhadap jam server (tulis lalu baca stempel waktu server). */
 async function jamServer(uid) {
-  const r = doc(db, 'jam', uid);
+  const r = doc(dbM, 'jam', uid);
   await setDoc(r, { t: serverTimestamp() });
   const x = await getDocFromServer(r);
   return ms(x.data().t) || Date.now();
@@ -87,7 +93,7 @@ async function mhsStart(d) {
   if (/[\/.#$\[\]]/.test(nim)) throw errS('NIM tidak valid.');
   const user = await masukAnonim();
   M.kode = kode; M.nim = nim;
-  const us = await getDoc(doc(db, 'ujian', kode));
+  const us = await getDoc(doc(dbM, 'ujian', kode));
   if (!us.exists()) throw errS('Token ujian tidak dikenal. Periksa kembali token dari pengawas.');
   const u = M.u = us.data();
   if (!u.aktif) throw errS('Ujian belum dibuka oleh dosen.');
@@ -121,7 +127,7 @@ async function mhsStart(d) {
     const urutan = daftar.map(x => ({ id: String(x.id), o: (u.acakOpsi && x.o && x.o.length) ? acak(x.o.slice()) : (x.o || []) }));
     let deadline = Date.now() + M.offset + u.durasi * 60000 - 3000;   // jam server; dibatasi lagi oleh aturan server
     if (u.tutup) deadline = Math.min(deadline, u.tutup);
-    const b = writeBatch(db);
+    const b = writeBatch(dbM);
     b.set(sRef, { uid: user.uid, nim, nama, status: 'AKTIF', perangkat: d.perangkat || '', mulai: serverTimestamp(),
       deadline: Math.floor(deadline), urutan, jawaban: {}, soalKe: 1, qstart: Date.now(), pelanggaran: 0,
       aktif: serverTimestamp(), selesai: null, alasan: '' });
@@ -192,7 +198,7 @@ async function mhsLog(d) {
     M.pel++;
     await updateDoc(ref('sesi', M.nim), { pelanggaran: increment(1), aktif: serverTimestamp() });
   }
-  const lRef = doc(collection(db, 'ujian', M.kode, 'log'));
+  const lRef = doc(collection(dbM, 'ujian', M.kode, 'log'));
   await setDoc(lRef, { nim: M.nim, nama: M.nama, waktu: serverTimestamp(), jenis, dihitung, total: M.pel,
     soal: Number(d.soal) || 0, detail: String(d.detail || '').slice(0, 500), foto: '' });
   if (d.foto) gas('foto', { kode: M.kode, nim: M.nim, jenis, logId: lRef.id, foto: d.foto }, 3).catch(() => {});
@@ -247,11 +253,20 @@ const angka = (x, lo, hi, d) => { const n = Number(x); return (x === '' || x ===
 /** Login dosen dengan akun Google; email harus terdaftar di daftar dosen. */
 export async function dosenLogin(diam) {
   if (!diam) {
+    // Jendela Google harus dibuka LANGSUNG dari klik (tanpa menunggu apa pun), kalau tidak diblokir browser.
     const prov = new A.GoogleAuthProvider();
     prov.setCustomParameters({ prompt: 'select_account' });
-    await A.setPersistence(auth, A.browserLocalPersistence).catch(() => {});
-    await A.signInWithPopup(auth, prov);
+    try { await A.signInWithPopup(auth, prov); }
+    catch (e) {
+      if (/popup-blocked|operation-not-supported/.test(e.code || '')) {
+        await A.signInWithRedirect(auth, prov);          // cadangan: pindah ke halaman login Google lalu kembali
+        return null;
+      }
+      if (/popup-closed-by-user|cancelled-popup-request/.test(e.code || '')) throw errS('Login dibatalkan.');
+      throw e;
+    }
   } else {
+    await A.getRedirectResult(auth).catch(() => null);  // kembali dari login Google (cara cadangan)
     await new Promise(r => { const off = A.onAuthStateChanged(auth, () => { off(); r(); }); });
   }
   const u = auth.currentUser;
@@ -483,14 +498,14 @@ const DA = {
   async a_hapus(p) {
     const k = p.kode;
     const ses = await semuaDok('ujian', k, 'sesi');
-    if (ses.length) await gas('ekspor', { kode: k }, 2);   // arsipkan hasil ke Google Sheet dulu
+    if (ses.length) await gas('ekspor', { kode: k }, 2, true);   // arsipkan hasil ke Google Sheet dulu
     tutupLive();
-    for (const sub of ['akses', 'sesi', 'log', 'peserta', 'paket']) await hapusSemua(await semuaDok('ujian', k, sub));
+    await Promise.all(['akses', 'sesi', 'log', 'peserta', 'paket'].map(async sub => hapusSemua(await semuaDok('ujian', k, sub))));
     await deleteDoc(uRef(k));
     return {};
   },
 
-  async a_ekspor(p) { return await gas('ekspor', { kode: p.kode }, 3); },
+  async a_ekspor(p) { return await gas('ekspor', { kode: p.kode }, 3, true); },
 
   async a_dosenList() {
     if (!isSuper()) throw errS('Hanya admin utama yang bisa mengelola dosen.');
@@ -516,7 +531,8 @@ const DA = {
 
 /** Pengganti api() Apps Script lama untuk Panel Dosen — bentuk jawaban sama. */
 export async function dosenApi(action, data) {
-  if (!D.user) throw errS('SESI_HABIS');
+  const u = auth.currentUser;
+  if (!D.user || !u || u.isAnonymous || (u.email || '').toLowerCase() !== D.user.username) { D.user = null; throw errS('SESI_HABIS'); }
   const f = DA[action];
   if (!f) throw errS('Aksi tidak dikenal: ' + action);
   try { return Object.assign({ ok: true }, await f(data || {})); }
