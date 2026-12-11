@@ -142,6 +142,8 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
 #ketNav{margin-top:12px;text-align:center}
 #kamKecil{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#dfe7f2;transform:scaleX(-1);display:block}
 .kamBingkai{position:relative;width:100%}
+#arahUjian{display:flex;justify-content:space-between;gap:6px;margin-top:6px;padding:5px 8px;border-radius:7px;font-size:11.5px;background:#eef3fa;color:#475569;transition:background .2s,color .2s}
+#arahUjian b{font-weight:700}#arahUjian.hijau{background:#e7f8ef;color:#0f7a4a}#arahUjian.kuning{background:#fff4e0;color:#9a5b00}#arahUjian.merah{background:#e5484d;color:#fff}
 #kamTitik{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none;border-radius:8px}
 #rec{font-size:10.5px;font-weight:700;color:#fff;background:var(--bad);padding:1px 7px;border-radius:5px;letter-spacing:.04em}
 #watermark{display:none!important}
@@ -387,6 +389,7 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
     <aside class="sisiKanan">
       <div class="card kamUjian">
         <div class="kamBingkai"><video id="kamKecil" autoplay muted playsinline></video><canvas id="kamTitik" width="320" height="240" aria-hidden="true"></canvas></div>
+        <div id="arahUjian" style="display:none"></div>
         <div class="kamTeks"><div class="kamUjianJudul"><span>Kamera pengawas</span><span id="rec">● REC</span></div><div class="ket" id="ketTitik">Pastikan wajah tetap terlihat.</div></div>
       </div>
       <div class="card" id="gridBox" style="display:none">
@@ -801,8 +804,9 @@ let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
 //   arah bawah  = kepala turun (derajat) + lirikan mata ke bawah x DERAJAT_MATA
 //   arah samping = kepala menoleh (derajat) + lirikan mata ke samping x DERAJAT_MATA
 // Arah MATA ke bawah diukur dari 3 sinyal (diambil nilai tengahnya agar tidak mudah salah):
-//   posisi iris terhadap sudut mata (x DERAJAT_IRIS), skor lirikan MediaPipe (x DERAJAT_MATA), kelopak atas turun (x DERAJAT_KELOPAK).
-const AMBANG = { bawahDeg: 15, sampingDeg: 25, derajatMata: 30, derajatIris: 150, derajatKelopak: 35, pejam: 0.55, kelopakPejam: 0.45, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
+//   iris turun (x derajatIrisY), kelopak menyipit / skor kedip naik (x derajatKedip), celah kelopak mengecil (x derajatKelopak).
+//   Angka diambil dari rekaman uji wajah asli (12 Des 2026): skor lirikan-bawah MediaPipe ternyata tidak membedakan, jadi tidak dipakai.
+const AMBANG = { bawahDeg: 15, sampingDeg: 25, derajatMata: 30, derajatIris: 150, derajatIrisY: 650, derajatKedip: 160, derajatKelopak: 140, pejam: 0.55, kelopakPejam: 0.45, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
 const W = { base: null, kal: [], kalibrasi: null, kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0, normalSejak: 0 };
 function muatWajah() {
   if (faceWorker) return;
@@ -852,7 +856,7 @@ function lukisMata(x, ox, oy, dw, dh, s) {
   let gx = 0, gy = 0, waspada = false;
   if (f && B && f.irisX != null) {
     const m = arahMata(f, B); gx = (f.irisX - B.irisX) * AMBANG.derajatIris;
-    gy = m.bawah > 0 ? m.bawah : -Math.max(0, (B.irisY - f.irisY) * AMBANG.derajatIris);   // panah ke atas juga ditampilkan
+    gy = m.bawah > 0 ? m.bawah : -Math.max(0, (B.irisY - f.irisY) * AMBANG.derajatIrisY);   // panah ke atas juga ditampilkan
     waspada = S.aktif ? !!W.menyimpangSejak : (m.bawah > 12 || Math.abs(gx) > 12);
   }
   x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
@@ -972,7 +976,7 @@ function gambarDi(kanvas, video, ket, teksAwal) {
   if (kanvas.width !== Math.round(cw * dpr) || kanvas.height !== Math.round(chh * dpr)) { kanvas.width = Math.round(cw * dpr); kanvas.height = Math.round(chh * dpr); }
   const x = kanvas.getContext('2d'), W0 = kanvas.width, H0 = kanvas.height;
   x.clearRect(0, 0, W0, H0);
-  if (!titikSegar() || !video || !video.videoWidth) { if (ket) ket.textContent = teksAwal; if (kanvas.id === 'prevTitik') { $('kamLayar').classList.remove('wajah'); hudDepan(false); } return; }
+  if (!titikSegar() || !video || !video.videoWidth) { if (ket) ket.textContent = teksAwal; if (kanvas.id === 'prevTitik') { $('kamLayar').classList.remove('wajah'); hudDepan(false); } else statusArah(false); return; }
   const a = video.videoWidth / video.videoHeight, b = W0 / H0;
   let dw = W0, dh = H0, ox = 0, oy = 0;
   if (a > b) { dw = H0 * a; ox = (W0 - dw) / 2; } else { dh = W0 / a; oy = (H0 - dh) / 2; }
@@ -981,10 +985,24 @@ function gambarDi(kanvas, video, ket, teksAwal) {
     lukisKonstelasi(x, ox, oy, dw, dh, dpr * Math.max(0.8, Math.min(1.4, cw / 320)), false);
     lukisMata(x, ox, oy, dw, dh, dpr * Math.max(0.8, Math.min(1.4, cw / 320)));
     $('kamLayar').classList.add('wajah'); hudDepan(true);
-  } else if (DEBUG) {   // mode uji: jejak mata juga tampil di kamera saat ujian
-    lukisMata(x, ox, oy, dw, dh, dpr * Math.max(0.8, Math.min(1.4, cw / 320)));
-  }
+  } else statusArah(true);   // saat ujian: tanpa animasi di wajah, cukup teks arah di bawah foto
   if (ket) ket.textContent = menyimpang ? 'Lihat ke arah layar.' : 'Wajah dipantau';
+}
+/** Baris status di bawah foto kamera saat ujian: arah mata & kepala; merah saat melewati batas. */
+function statusArah(ada) {
+  const el = document.getElementById('arahUjian'); if (!el) return;
+  const isi = (m, k, kls) => { const h = '<span>Mata: <b>' + m + '</b></span><span>Kepala: <b>' + k + '</b></span>'; if (el.innerHTML !== h) el.innerHTML = h; el.className = kls; };
+  if (!S.ai) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const f = TITIK.f;
+  if (!ada || !f) return isi('TIDAK TERLIHAT', '—', 'merah');
+  if (W.kalibrasi || !W.base) return isi('MENYESUAIKAN…', '…', '');
+  if (f.pejam > AMBANG.pejam && f.kelopak < W.base.kelopak * AMBANG.kelopakPejam) return isi('TERPEJAM', 'LURUS', '');
+  const g = arahPandang(f), m = g.mata;
+  const mata = m.bawah > AMBANG.bawahDeg * 0.6 ? 'KE BAWAH' : (m.samping > AMBANG.sampingDeg * 0.6 ? 'KE SAMPING' : 'KE LAYAR ✓');
+  const kepala = g.kepalaBawah > AMBANG.bawahDeg * 0.6 ? 'MENUNDUK' : (g.kepalaSamping > AMBANG.sampingDeg * 0.6 ? 'MENOLEH' : 'LURUS');
+  const lewat = g.bawah > AMBANG.bawahDeg || g.samping > AMBANG.sampingDeg;
+  isi(mata, kepala, lewat ? 'merah' : (mata !== 'KE LAYAR ✓' || kepala !== 'LURUS' ? 'kuning' : 'hijau'));
 }
 function gambarTitik() {
   if (S.aktif) gambarDi(document.getElementById('kamTitik'), vid, document.getElementById('ketTitik'), 'Pastikan wajah tetap terlihat.');
@@ -994,7 +1012,7 @@ setInterval(() => { if (TITIK.pts && !titikSegar()) gambarTitik(); }, 700);   //
 function median(arr, k) { const v = arr.map(x => x[k]).sort((a, b) => a - b); return v[v.length >> 1]; }
 function dasarDari(arr) {
   return { pitchDeg: median(arr, 'pitchDeg'), yawDeg: median(arr, 'yawDeg'), mataBawah: median(arr, 'mataBawah'),
-           samping: median(arr, 'samping'), kelopak: median(arr, 'kelopak') || 0.3, irisY: median(arr, 'irisY'), irisX: median(arr, 'irisX') };
+           samping: median(arr, 'samping'), pejam: median(arr, 'pejam') || 0, kelopak: median(arr, 'kelopak') || 0.3, irisY: median(arr, 'irisY'), irisX: median(arr, 'irisX') };
 }
 /* Halaman depan: posisi "menatap layar" diambil otomatis dari ±10 bacaan pertama (untuk menampilkan arah mata). */
 const DEPAN = { data: [], base: null, hilangSejak: 0 };
@@ -1011,7 +1029,7 @@ function kalibrasiDepan(w) {
 /** Teks arah mata untuk panel (dari sudut pandang peserta). */
 function teksArahMata(f, B) {
   if (!f || !B || f.irisX == null) return null;
-  const m = arahMata(f, B), kx = (f.irisX - B.irisX) * AMBANG.derajatIris, ka = (B.irisY - f.irisY) * AMBANG.derajatIris;
+  const m = arahMata(f, B), kx = (f.irisX - B.irisX) * AMBANG.derajatIris, ka = (B.irisY - f.irisY) * AMBANG.derajatIrisY;
   if (m.bawah > 12) return ['KE BAWAH ' + Math.round(m.bawah) + '°', 'wr'];
   if (Math.abs(kx) > 12) return [(kx > 0 ? 'KE KIRI ' : 'KE KANAN ') + Math.round(Math.abs(kx)) + '°', 'wr'];
   if (ka > 12) return ['KE ATAS', ''];
@@ -1020,9 +1038,10 @@ function teksArahMata(f, B) {
 const tengah3 = (a, b, c) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
 /** Arah MATA (tanpa kepala) relatif terhadap saat menatap layar, dalam derajat. */
 function arahMata(f, B = W.base) {
-  const iris = (f.irisY - B.irisY) * AMBANG.derajatIris;                         // iris turun dari garis sudut mata
-  const otot = (f.mataBawah - B.mataBawah) * AMBANG.derajatMata;                  // skor lirikan bawah MediaPipe
-  const kelopak = (B.kelopak - f.kelopak) / (B.kelopak || 0.3) * AMBANG.derajatKelopak;   // kelopak atas ikut turun saat melirik ke bawah
+  const batas = v => Math.max(-20, Math.min(45, v));
+  const iris = batas((f.irisY - B.irisY) * AMBANG.derajatIrisY);                              // iris turun dari garis sudut mata
+  const otot = batas((f.pejam - (B.pejam || 0)) * AMBANG.derajatKedip);                       // kelopak menutupi mata (skor kedip naik)
+  const kelopak = batas((B.kelopak - f.kelopak) / (B.kelopak || 0.3) * AMBANG.derajatKelopak); // celah mata mengecil
   const irisSamping = Math.abs(f.irisX - B.irisX) * AMBANG.derajatIris;
   const ototSamping = Math.max(0, f.samping - B.samping) * AMBANG.derajatMata;
   return { iris, otot, kelopak, bawah: Math.max(0, tengah3(iris, otot, kelopak)), samping: (irisSamping + ototSamping) / 2 };
@@ -1155,7 +1174,7 @@ function debugPanel() {
     <div style="font:700 13px system-ui;margin-bottom:6px">Alat uji deteksi mata</div>
     <div id="dbgNilai">menunggu wajah…</div>
     <div id="dbgArah" style="margin:8px 0;padding:8px;border-radius:8px;background:#1c2d47;font:600 13px system-ui;min-height:20px"></div>
-    <button id="dbgMulai" style="width:100%;padding:8px;font:600 13px system-ui;border-radius:8px;border:0;background:#3b8cff;color:#fff;cursor:pointer">Mulai rekam uji (36 detik, ada bunyi bip)</button>
+    <button id="dbgMulai" style="width:100%;padding:8px;font:600 13px system-ui;border-radius:8px;border:0;background:#3b8cff;color:#fff;cursor:pointer">Mulai rekam uji (42 detik, ada bunyi bip)</button>
     <textarea id="dbgHasil" readonly style="display:none;width:100%;height:120px;margin-top:8px;font:11px ui-monospace,monospace;border-radius:6px;padding:6px"></textarea>
   </div>`);
   dbgEl = document.getElementById('dbg');
@@ -1163,7 +1182,7 @@ function debugPanel() {
 }
 const DBG_FASE = [['layar', 'Tatap layar seperti biasa', 6000], ['kamera', 'Lihat ke KAMERA / ke atas (tidak boleh dihitung)', 6000],
                   ['lirik', 'Lirik ke pangkuan / meja, kepala tetap tegak', 6000], ['nunduk', 'Menunduk (kepala turun)', 6000],
-                  ['toleh', 'Menoleh ke kanan atau kiri', 6000], ['pejam', 'PEJAMKAN MATA sampai bunyi bip berikutnya', 6000]];
+                  ['lirikS', 'Lirik ke samping (kanan/kiri), kepala tetap', 6000], ['toleh', 'Menoleh ke kanan atau kiri', 6000], ['pejam', 'PEJAMKAN MATA sampai bunyi bip berikutnya', 6000]];
 let dbgAudio = null, dbgFaseKe = -1;
 function bip(n = 1) {
   try { dbgAudio = dbgAudio || new (window.AudioContext || window.webkitAudioContext)();
@@ -1193,11 +1212,14 @@ function debugTerima(w) {
   for (const fz of DBG_FASE) { if (t < acc + fz[2]) { fase = fz; break; } acc += fz[2]; }
   const arah = document.getElementById('dbgArah');
   if (!fase) {
-    const B0 = W.base || {}; const baris = ['fase   kpBwh° toleh° irisY irisX skBwh kedip kelop MATAbwh° ARAHbwh° ARAHsmp° n'];
+    const dl = dbgRekam.data.layar || [];
+    const B0 = W.base || (dl.length >= 3 ? dasarDari(dl) : DEPAN.base) || {};
+    const pandang = f => { const s0 = W.base; W.base = B0; try { return arahPandang(f); } finally { W.base = s0; } };
+    const baris = ['fase   kpBwh° toleh° irisY irisX skBwh kedip kelop MATAbwh° ARAHbwh° ARAHsmp° n'];
     for (const [k] of DBG_FASE) {
       const d = dbgRekam.data[k] || [];
       const med = (key, dg) => { const v = d.map(x => x[key]).sort((a, b) => a - b); return v.length ? (dg ? v[v.length >> 1].toFixed(1).padStart(5) : r2(v[v.length >> 1])) : '  –  '; };
-      const ar = W.base && d.length ? (() => { const g = d.map(arahPandang); const m = (key, fn) => { const v = g.map(fn || (x => x[key])).sort((a, b) => a - b); return v[v.length >> 1].toFixed(0).padStart(4); }; return m('', x => x.mata.bawah) + '     ' + m('bawah') + '    ' + m('samping'); })() : '   –     –      – ';
+      const ar = B0.pitchDeg != null && d.length ? (() => { const g = d.map(pandang); const m = (key, fn) => { const v = g.map(fn || (x => x[key])).sort((a, b) => a - b); return v[v.length >> 1].toFixed(0).padStart(4); }; return m('', x => x.mata.bawah) + '     ' + m('bawah') + '    ' + m('samping'); })() : '   –     –      – ';
       baris.push(`${k.padEnd(6)} ${med('pitchDeg', 1)}  ${med('yawDeg', 1)}  ${med('irisY')}  ${med('irisX')}  ${med('mataBawah')}  ${med('pejam')}  ${med('kelopak')}  ${ar}   ${d.length}`);
     }
     baris.push(`awal   kepala ${B0.pitchDeg != null ? B0.pitchDeg.toFixed(1) : '–'}° toleh ${B0.yawDeg != null ? B0.yawDeg.toFixed(1) : '–'}° mataBawah ${B0.mataBawah != null ? r2(B0.mataBawah) : '–'} | batas bawah ${AMBANG.bawahDeg}° samping ${AMBANG.sampingDeg}°`);
