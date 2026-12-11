@@ -806,7 +806,7 @@ let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
 // Arah MATA ke bawah diukur dari 3 sinyal (diambil nilai tengahnya agar tidak mudah salah):
 //   iris turun (x derajatIrisY), kelopak menyipit / skor kedip naik (x derajatKedip), celah kelopak mengecil (x derajatKelopak).
 //   Angka diambil dari rekaman uji wajah asli (12 Des 2026): skor lirikan-bawah MediaPipe ternyata tidak membedakan, jadi tidak dipakai.
-const AMBANG = { bawahDeg: 15, sampingDeg: 25, derajatMata: 30, derajatIris: 150, derajatIrisY: 650, derajatKedip: 160, derajatKelopak: 140, pejam: 0.55, kelopakPejam: 0.45, pejamMirip: 0.4, kepalaPejam: 5, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
+const AMBANG = { bawahDeg: 15, sampingDeg: 25, derajatMata: 30, derajatIris: 150, derajatIrisY: 650, derajatKedip: 160, derajatKelopak: 140, pejam: 0.55, kelopakPejam: 0.45, pejamMirip: 0.4, kepalaPejam: 5, kepalaIkut: 3, mataMin: 8, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
 const W = { base: null, kal: [], kalibrasi: null, kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0, normalSejak: 0 };
 function muatWajah() {
   if (faceWorker) return;
@@ -1056,9 +1056,13 @@ function arahPandang(f) {
   // Mata tampak terpejam (skor kedip tinggi) TANPA kepala ikut turun = memejam, bukan melirik ke bawah meja.
   // Melirik ke bawah meja hampir selalu disertai kepala turun >= 5 derajat (rekaman uji 12 Des 2026).
   const pejam = f.pejam >= AMBANG.pejamMirip && kepalaBawah < AMBANG.kepalaPejam;
-  if (pejam) m.bawah = 0;
+  // Ke bawah hanya dihitung bila MATA melirik ke bawah DAN kepala ikut turun (>= 3 derajat).
+  // Kepala diam = tidak dihitung (memejam sebelah, mengucek mata). Kepala menunduk tapi mata tetap ke layar
+  // (pusing, memegang kepala) = tidak dihitung.
+  if (pejam || kepalaBawah < AMBANG.kepalaIkut) m.bawah = 0;
+  const lirikBawah = m.bawah >= AMBANG.mataMin;
   return { kepalaBawah, kepalaSamping, mata: m, pejam,
-    bawah: Math.max(0, kepalaBawah) + m.bawah,
+    bawah: lirikBawah ? Math.max(0, kepalaBawah) + m.bawah : 0,
     samping: kepalaSamping + m.samping };
 }
 /* ---------- Kalibrasi dengan aba-aba: "lihat titik di tengah layar" ±3 detik sebelum soal tampil ---------- */
