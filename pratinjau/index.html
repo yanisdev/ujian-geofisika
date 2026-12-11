@@ -593,7 +593,6 @@ function ambilKanvas(w = 240, h = 180) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d');
   x.drawImage(vid, 0, 0, w, h);
-  if (titikSegar()) lukisKonstelasi(x, 0, 0, w, h, w >= 300 ? 0.9 : 0.6, S.aktif && !!W.menyimpangSejak);
   x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, h - 16, w, 16);
   x.fillStyle = '#fff'; x.font = '11px sans-serif'; x.fillText(jam() + '  ' + S.nim, 4, h - 4);
   return c;
