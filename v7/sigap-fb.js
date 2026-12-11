@@ -164,8 +164,8 @@ async function mhsStart(d) {
   });
   return { ok: true, sessionId: kode + '/' + nim, nim, nama, judul: u.judul, mk: u.mk, serverNow, deadline: s.deadline,
     qStart: s.qstart || serverNow, index: (s.soalKe || 1) - 1, maks: u.maks, bolehKembali: !!u.bolehKembali,
-    snapshot: u.snapshot || 90, ai: !!u.ai, lihatDetik: u.lihatDetik || 1.5, peringatan: u.peringatan || 5,
-    batasBawah: u.batasBawah || 15, batasSamping: u.batasSamping || 25,
+    snapshot: u.snapshot || 90, ai: !!u.ai, lihatDetik: u.lihatDetik || 3, peringatan: u.peringatan || 5,
+    batasBawah: u.batasBawah || 25, batasSamping: u.batasSamping || 25,
     pelanggaran: s.pelanggaran || 0, jawaban: s.jawaban || {}, questions };
 }
 
@@ -285,7 +285,7 @@ function uPublic(k, u) {
     bolehKembali: !!u.bolehKembali, maks: u.maks, acakSoal: !!u.acakSoal, acakOpsi: !!u.acakOpsi, ai: !!u.ai,
     tampilkanSkor: !!u.tampilkanSkor, wajibSeb: !!u.wajibSeb, masukUlang: !!u.masukUlang, buka: u.buka || null,
     tutup: u.tutup || null, snapshot: u.snapshot, lihatDetik: u.lihatDetik, peringatan: u.peringatan,
-    jumlahSoal: u.jumlahSoal || 0, batasBawah: u.batasBawah || 15, batasSamping: u.batasSamping || 25, pemilik: u.pemilik, dibuat: u.dibuat || 0, nPeserta: u.nPeserta || 0, nSoal: u.nSoal || 0 };
+    jumlahSoal: u.jumlahSoal || 0, batasBawah: u.batasBawah || 25, batasSamping: u.batasSamping || 25, pemilik: u.pemilik, dibuat: u.dibuat || 0, nPeserta: u.nPeserta || 0, nSoal: u.nSoal || 0 };
 }
 async function semuaDok(...path) { return (await getDocs(collection(db, ...path))).docs; }
 async function hapusSemua(docs) {
@@ -385,9 +385,9 @@ const DA = {
       perSoal: angka(x.perSoal, 0, 3600, 0), bolehKembali: !!x.bolehKembali, maks: angka(x.maks, 1, 50, 3),
       acakSoal: !!x.acakSoal, acakOpsi: !!x.acakOpsi, ai: !!x.ai, tampilkanSkor: !!x.tampilkanSkor, wajibSeb: !!x.wajibSeb,
       masukUlang: !!x.masukUlang, buka: Number(x.buka) || 0, tutup: Number(x.tutup) || 0, snapshot: angka(x.snapshot, 20, 600, 90),
-      lihatDetik: angka(x.lihatDetik, 0.5, 30, 1.5), peringatan: Math.round(angka(x.peringatan, 1, 20, 5)),
+      lihatDetik: angka(x.lihatDetik, 0.5, 30, 3), peringatan: Math.round(angka(x.peringatan, 1, 20, 5)),
       jumlahSoal: Math.round(angka(x.jumlahSoal, 0, 1000, 0)),
-      batasBawah: angka(x.batasBawah, 5, 60, 15), batasSamping: angka(x.batasSamping, 8, 70, 25)
+      batasBawah: angka(x.batasBawah, 5, 60, 25), batasSamping: angka(x.batasSamping, 8, 70, 25)
     };
     if (lama.exists()) await updateDoc(uRef(k), isi);
     else await setDoc(uRef(k), Object.assign(isi, { aktif: false, pemilik: D.user.username, dibuat: Date.now(), nPeserta: 0, nSoal: 0, daftar: [] }));

@@ -231,7 +231,7 @@ td input{padding:6px 9px}
           <div><label class="f">Rata-rata jeda foto acak (detik)</label><input id="fSnap" type="number" min="20"></div>
           <div><label class="f">Peringatan jika tidak melihat layar lebih dari (detik)</label><input id="fLihat" type="number" min="0.5" max="30" step="0.5"></div>
           <div><label class="f">Jumlah peringatan = 1 pelanggaran</label><input id="fPeringatan" type="number" min="1" max="20"></div>
-          <div><label class="f">Batas melihat ke bawah (derajat)</label><input id="fBawah" type="number" min="5" max="60" step="1"><small class="muted">Makin kecil makin peka. Bawaan 15°. Melihat ke atas/kamera tidak dihitung.</small></div>
+          <div><label class="f">Batas melihat ke bawah (derajat)</label><input id="fBawah" type="number" min="5" max="60" step="1"><small class="muted">Makin kecil makin peka. Bawaan 25°. Melihat ke atas/kamera tidak dihitung.</small></div>
           <div><label class="f">Batas melihat ke samping (derajat)</label><input id="fSamping" type="number" min="8" max="70" step="1"><small class="muted">Bawaan 25°.</small></div>
           <div><label class="f">Jumlah soal yang tampil ke tiap mahasiswa (0 = semua)</label><input id="fJumlahSoal" type="number" min="0" placeholder="0"><small class="muted">Bank soal: tiap mahasiswa mendapat soal acak berbeda sebanyak ini.</small></div>
         </div>
@@ -439,7 +439,7 @@ async function aktifDariKartu(kode, el) {
 function ujianBaru() {
   st.baru = true;
   st.cur = { kode:'', mk:'', judul:'', aktif:false, durasi:90, perSoal:0, bolehKembali:false, maks:3, acakSoal:true, acakOpsi:true,
-             ai:true, tampilkanSkor:false, wajibSeb:false, masukUlang:true, buka:null, tutup:null, snapshot:90, lihatDetik:1.5, peringatan:5, jumlahSoal:0, batasBawah:15, batasSamping:25 };
+             ai:true, tampilkanSkor:false, wajibSeb:false, masukUlang:true, buka:null, tutup:null, snapshot:90, lihatDetik:3, peringatan:5, jumlahSoal:0, batasBawah:25, batasSamping:25 };
   st.peserta = []; st.soal = [];
   tampilDetail(); acakKode();
 }
@@ -747,7 +747,7 @@ async function demoApi(b) {
       const x = b.ujian; if (!/^[A-Z0-9-]{4,20}$/.test(x.kode)) return { ok:false, error:'Kode/token harus 4–20 karakter: huruf, angka, atau tanda minus.' };
       if (!x.mk || !x.judul) return { ok:false, error:'Mata kuliah dan judul wajib diisi.' };
       if (b.baru && U(x.kode)) return { ok:false, error:'Kode sudah dipakai.' };
-      const lama = U(x.kode); const u = Object.assign(lama || { aktif:false, pemilik: demo.user.username, dibuat: Date.now() }, x, { durasi:+x.durasi || 60, perSoal:+x.perSoal || 0, maks:+x.maks || 3, snapshot:+x.snapshot || 90, lihatDetik:+x.lihatDetik || 1.5, peringatan:+x.peringatan || 5 });
+      const lama = U(x.kode); const u = Object.assign(lama || { aktif:false, pemilik: demo.user.username, dibuat: Date.now() }, x, { durasi:+x.durasi || 60, perSoal:+x.perSoal || 0, maks:+x.maks || 3, snapshot:+x.snapshot || 90, lihatDetik:+x.lihatDetik || 3, peringatan:+x.peringatan || 5 });
       if (!lama) { demo.ujian.unshift(u); demo.peserta[u.kode] = []; demo.soal[u.kode] = []; }
       return { ok:true, ujian: Object.assign({}, u) };
     }
