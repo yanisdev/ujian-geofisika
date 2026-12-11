@@ -350,7 +350,8 @@ td input{padding:6px 9px}
    ===================================================================== */
 // SIGAP Exam v7: data di Firebase (sigap-fb.js); dosen login dengan akun Google.
 const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search);
-const FB = DEMO ? null : import('./sigap-fb.js?v=7');
+const FB = DEMO ? null : import('./sigap-fb.js?v=8');
+let FBm = null; if (FB) FB.then(m => { FBm = m; }).catch(() => {});   // modul siap lebih awal: jendela login Google dibuka langsung saat klik
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -387,7 +388,7 @@ $('fLogin').onsubmit = async e => {
   e.preventDefault(); $('lErr').textContent = ''; $('btnLogin').disabled = true;
   try {
     if (DEMO) { const r = await api('a_login', {}); st.token = r.token; st.user = r.user; }
-    else { st.user = await (await FB).dosenLogin(); st.token = 'google'; }
+    else { st.user = await (FBm ? FBm.dosenLogin() : (await FB).dosenLogin()); st.token = 'google'; if (!st.user) return; }
     await masukApp();
   } catch (err) { $('lErr').textContent = err.message; }
   $('btnLogin').disabled = false;

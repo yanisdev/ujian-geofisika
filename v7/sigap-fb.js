@@ -259,10 +259,11 @@ export async function dosenLogin(diam) {
     try { await A.signInWithPopup(auth, prov); }
     catch (e) {
       if (/popup-blocked|operation-not-supported/.test(e.code || '')) {
-        await A.signInWithRedirect(auth, prov);          // cadangan: pindah ke halaman login Google lalu kembali
-        return null;
+        try { await A.signInWithRedirect(auth, prov); return null; }   // cadangan: pindah ke halaman login Google lalu kembali
+        catch (e2) { throw errS('Browser memblokir jendela login Google. Klik ikon pop-up terblokir di ujung kolom alamat, pilih "Selalu izinkan" untuk yanisdev.github.io, lalu klik Masuk lagi.'); }
       }
       if (/popup-closed-by-user|cancelled-popup-request/.test(e.code || '')) throw errS('Login dibatalkan.');
+      if (/network-request-failed/.test(e.code || '')) throw errS('Koneksi internet bermasalah. Coba lagi.');
       throw e;
     }
   } else {
