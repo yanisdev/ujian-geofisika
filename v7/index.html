@@ -806,7 +806,7 @@ let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
 // Arah MATA ke bawah diukur dari 3 sinyal (diambil nilai tengahnya agar tidak mudah salah):
 //   iris turun (x derajatIrisY), kelopak menyipit / skor kedip naik (x derajatKedip), celah kelopak mengecil (x derajatKelopak).
 //   Angka diambil dari rekaman uji wajah asli (12 Des 2026): skor lirikan-bawah MediaPipe ternyata tidak membedakan, jadi tidak dipakai.
-const AMBANG = { bawahDeg: 15, sampingDeg: 25, derajatMata: 30, derajatIris: 150, derajatIrisY: 650, derajatKedip: 160, derajatKelopak: 140, pejam: 0.55, kelopakPejam: 0.45, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
+const AMBANG = { bawahDeg: 15, sampingDeg: 25, derajatMata: 30, derajatIris: 150, derajatIrisY: 650, derajatKedip: 160, derajatKelopak: 140, pejam: 0.55, kelopakPejam: 0.45, pejamMirip: 0.4, kepalaPejam: 5, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
 const W = { base: null, kal: [], kalibrasi: null, kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0, normalSejak: 0 };
 function muatWajah() {
   if (faceWorker) return;
@@ -999,6 +999,7 @@ function statusArah(ada) {
   if (W.kalibrasi || !W.base) return isi('MENYESUAIKAN…', '…', '');
   if (f.pejam > AMBANG.pejam && f.kelopak < W.base.kelopak * AMBANG.kelopakPejam) return isi('TERPEJAM', 'LURUS', '');
   const g = arahPandang(f), m = g.mata;
+  if (g.pejam) return isi('TERPEJAM', 'LURUS', '');
   const mata = m.bawah > AMBANG.bawahDeg * 0.6 ? 'KE BAWAH' : (m.samping > AMBANG.sampingDeg * 0.6 ? 'KE SAMPING' : 'KE LAYAR ✓');
   const kepala = g.kepalaBawah > AMBANG.bawahDeg * 0.6 ? 'MENUNDUK' : (g.kepalaSamping > AMBANG.sampingDeg * 0.6 ? 'MENOLEH' : 'LURUS');
   const lewat = g.bawah > AMBANG.bawahDeg || g.samping > AMBANG.sampingDeg;
@@ -1052,7 +1053,11 @@ function arahPandang(f) {
   const kepalaBawah = f.pitchDeg - B.pitchDeg;                       // + = kepala turun
   const kepalaSamping = Math.abs(f.yawDeg - B.yawDeg);
   const m = arahMata(f);
-  return { kepalaBawah, kepalaSamping, mata: m,
+  // Mata tampak terpejam (skor kedip tinggi) TANPA kepala ikut turun = memejam, bukan melirik ke bawah meja.
+  // Melirik ke bawah meja hampir selalu disertai kepala turun >= 5 derajat (rekaman uji 12 Des 2026).
+  const pejam = f.pejam >= AMBANG.pejamMirip && kepalaBawah < AMBANG.kepalaPejam;
+  if (pejam) m.bawah = 0;
+  return { kepalaBawah, kepalaSamping, mata: m, pejam,
     bawah: Math.max(0, kepalaBawah) + m.bawah,
     samping: kepalaSamping + m.samping };
 }
