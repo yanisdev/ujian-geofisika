@@ -43,7 +43,36 @@ a.link:hover{text-decoration:underline}
 .merek{text-align:center}
 .merek .logo{display:inline-flex;align-items:center;gap:12px;color:var(--biru);font-weight:800;font-size:38px;letter-spacing:-.03em;line-height:1}
 .merek .tag{font-size:16px;color:var(--muted);font-weight:500;margin:10px 0 0}
-.duaKartu{display:grid;grid-template-columns:380px 380px;gap:20px;align-items:stretch}
+.duaKartu{display:grid;grid-template-columns:380px 440px 250px;gap:20px;align-items:stretch}
+.visiKartu{position:relative;overflow:hidden;padding:18px 18px 16px;display:flex;flex-direction:column;gap:12px;color:var(--ink);background:rgba(255,255,255,.96);font-size:12px;line-height:1.4}
+.visiKartu .vSub,.visiKartu .vBaris,.visiKartu .vGrafik,.visiKartu .vSkor .ja,.visiKartu .vKaki,.vLive{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.visiKartu::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#3b8cff,#6fd3ff)}
+.vKep{display:flex;justify-content:space-between;align-items:center}
+.vKep b{font-family:inherit;font-size:17px;font-weight:800;line-height:1;letter-spacing:normal;color:var(--ink)}
+.vKep b span{color:var(--biru);font-weight:700}
+.vLive{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.14em;color:#94a3b8}
+.vLive i{width:7px;height:7px;border-radius:50%;background:#cbd5e1}
+.visiKartu.on .vLive{color:#e11d48}.visiKartu.on .vLive i{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.18);animation:kedip 1.2s infinite}
+@keyframes kedip{50%{opacity:.35}}
+.vSub{font-size:10px;letter-spacing:.12em;color:#8a9ab3;text-transform:uppercase;margin-top:-6px}
+.vGaris{height:1px;background:linear-gradient(90deg,var(--biru-muda),rgba(232,241,253,0))}
+.vBaris{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-bottom:1px dashed #e2e8f0;font-size:11.5px}
+.vBaris span{color:#7b8ba5;letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
+.vBaris b{font-weight:700;color:var(--biru-tua);letter-spacing:.04em}
+.vBaris b.wr{color:#c2780a}.vBaris b.mati{color:#cbd5e1}
+.vGrafik{flex:1;min-height:70px;display:flex;flex-direction:column;gap:6px}
+.vGrafik .ja{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em;color:#7b8ba5;text-transform:uppercase}
+.vLeg{justify-content:flex-start!important;gap:14px;font-size:9.5px!important}.vLeg span{display:inline-flex;align-items:center;gap:5px}.vLeg i{width:10px;height:2px;border-radius:1px}
+#vKanvas{flex:1;width:100%;min-height:50px;border-radius:6px;background:var(--biru-50);border:1px solid var(--biru-muda)}
+.vSkor{margin-top:0}
+.vSkor .ja{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.08em;color:#7b8ba5;text-transform:uppercase;margin-bottom:6px}
+.vSkor .ja b{color:var(--biru-tua);font-size:13px}
+.vBar{height:6px;border-radius:4px;background:#e8eef7;overflow:hidden}
+.vBar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#1d6fe0,#4cc2ff);transition:width .4s}
+.vStatus{margin-top:12px;text-align:center;padding:9px;border-radius:8px;font:800 12px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:.14em;border:1px solid #e2e8f0;color:#94a3b8;background:#f8fafc}
+.vStatus.ok{color:#15803d;border-color:#bbf7d0;background:#f0fdf4}
+.vStatus.wr{color:#b45309;border-color:#fde68a;background:#fffbeb}
+.vKaki{display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:.1em;color:#a3b1c6}
 .formKartu{padding:18px 18px 16px;display:flex;flex-direction:column;background:rgba(255,255,255,.96)}
 .formKartu .judulK{font-size:17px;font-weight:800;margin-bottom:12px}
 .formKartu input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;margin-bottom:10px;background:#fff}
@@ -65,10 +94,11 @@ a.link:hover{text-decoration:underline}
 .kamKartu .judulK{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:800}
 .kamLayar{position:relative;flex:1;min-height:210px;border-radius:10px;overflow:hidden;background:linear-gradient(160deg,#e4ecf8,#d3e0f3)}
 #preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#prevTitik{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none}
+.kamLayar.wajah::after{content:"";position:absolute;inset:0;background:rgba(40,110,230,.16);mix-blend-mode:multiply;pointer-events:none}
 .kamKosong{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#7d91ad;font-size:13px;padding:16px}
 .kamKosong svg{display:block;margin:0 auto 8px}
 .kamLayar.hidup .kamKosong{display:none}
-.kamLayar.hidup::after{content:"";position:absolute;inset:14% 26%;border:2px dashed rgba(255,255,255,.75);border-radius:48%;pointer-events:none}
 #btnKamera{width:100%}
 #stKamera{font-size:12.5px;font-weight:600}
 .masukKaki{position:relative;z-index:1;padding:8px 16px 14px}
@@ -111,6 +141,8 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
 .grid button.isi{background:var(--biru-muda);border-color:var(--biru);color:var(--biru-tua)}.grid button.ini{outline:2px solid var(--biru);outline-offset:1px}
 #ketNav{margin-top:12px;text-align:center}
 #kamKecil{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#dfe7f2;transform:scaleX(-1);display:block}
+.kamBingkai{position:relative;width:100%}
+#kamTitik{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none;border-radius:8px}
 #rec{font-size:10.5px;font-weight:700;color:#fff;background:var(--bad);padding:1px 7px;border-radius:5px;letter-spacing:.04em}
 #watermark{display:none!important}
 
@@ -136,7 +168,11 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
 .spinner{width:34px;height:34px;border:4px solid var(--biru-muda);border-top-color:var(--biru);border-radius:50%;margin:0 auto 14px;animation:putar .8s linear infinite}
 @keyframes putar{to{transform:rotate(360deg)}}
 
+@media (min-width:861px) and (max-width:1140px){
+  .duaKartu{grid-template-columns:340px minmax(0,1fr) 220px;width:100%;max-width:1060px}
+}
 @media (max-width:860px){
+  .visiKartu{display:none}
   .masukIsi{gap:12px;padding:12px 12px 4px;justify-content:flex-start}
   .merek .logo{font-size:28px}
   .merek .logo svg{width:32px;height:32px}
@@ -284,12 +320,37 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
         <div class="judulK">Kamera pengawas <span id="stKamera"></span></div>
         <div class="kamLayar" id="kamLayar">
           <video id="preview" autoplay muted playsinline></video>
+          <canvas id="prevTitik" aria-hidden="true"></canvas>
           <div class="kamKosong"><div><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7d91ad" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>Kamera belum aktif</div></div>
         </div>
         <div class="kamSisi">
           <button id="btnKamera" class="sek">Aktifkan kamera</button>
-          <div class="muted" style="font-size:12.5px;text-align:center">Pastikan wajah terlihat jelas di dalam bingkai.</div>
+          <div class="muted" id="ketPrev" style="font-size:12.5px;text-align:center">Pastikan wajah terlihat jelas di dalam bingkai.</div>
         </div>
+      </div>
+
+      <div class="card visiKartu" id="visiKartu" aria-live="polite">
+        <div class="vKep"><b>SIGAP <span>Vision</span></b><span class="vLive"><i></i><em id="vLive" style="font-style:normal">SIAGA</em></span></div>
+        <div class="vSub">Analisis wajah real-time</div>
+        <div class="vGaris"></div>
+        <div>
+          <div class="vBaris"><span>Wajah</span><b id="vWajah" class="mati">—</b></div>
+          <div class="vBaris"><span>Titik dilacak</span><b id="vTitik" class="mati">—</b></div>
+          <div class="vBaris"><span>Arah kepala</span><b id="vKepala" class="mati">—</b></div>
+          <div class="vBaris"><span>Mata</span><b id="vMata" class="mati">—</b></div>
+          <div class="vBaris"><span>Pemindaian</span><b id="vScan" class="mati">—</b></div>
+        </div>
+        <div class="vGrafik">
+          <div class="ja"><span>Gerak kepala</span><span>10 dtk</span></div>
+          <canvas id="vKanvas"></canvas>
+          <div class="ja vLeg"><span><i style="background:#1d6fe0"></i>Kiri–kanan</span><span><i style="background:#10b981"></i>Atas–bawah</span></div>
+        </div>
+        <div class="vSkor">
+          <div class="ja"><span>Kesiapan posisi</span><b id="vPersen">0%</b></div>
+          <div class="vBar"><i id="vBar"></i></div>
+          <div class="vStatus" id="vStatus">MENUNGGU KAMERA</div>
+        </div>
+        <div class="vKaki"><span>FACE MESH · 478 PT</span><span>ON-DEVICE</span></div>
       </div>
     </div>
   </div>
@@ -325,8 +386,8 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
     </div>
     <aside class="sisiKanan">
       <div class="card kamUjian">
-        <video id="kamKecil" autoplay muted playsinline></video>
-        <div class="kamTeks"><div class="kamUjianJudul"><span>Kamera pengawas</span><span id="rec">● REC</span></div><div class="ket">Pastikan wajah tetap terlihat.</div></div>
+        <div class="kamBingkai"><video id="kamKecil" autoplay muted playsinline></video><canvas id="kamTitik" width="320" height="240" aria-hidden="true"></canvas></div>
+        <div class="kamTeks"><div class="kamUjianJudul"><span>Kamera pengawas</span><span id="rec">● REC</span></div><div class="ket" id="ketTitik">Pastikan wajah tetap terlihat.</div></div>
       </div>
       <div class="card" id="gridBox" style="display:none">
         <div class="muted">Navigasi soal</div>
@@ -532,6 +593,7 @@ function ambilKanvas(w = 240, h = 180) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d');
   x.drawImage(vid, 0, 0, w, h);
+  if (titikSegar()) lukisKonstelasi(x, 0, 0, w, h, w >= 300 ? 0.9 : 0.6, S.aktif && !!W.menyimpangSejak);
   x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, h - 16, w, 16);
   x.fillStyle = '#fff'; x.font = '11px sans-serif'; x.fillText(jam() + '  ' + S.nim, 4, h - 4);
   return c;
@@ -683,7 +745,9 @@ self.onmessage = async (e) => {
       fl = await v.FaceLandmarker.createFromOptions(fs, {
         baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'CPU' },
         runningMode: 'IMAGE', numFaces: 2, outputFaceBlendshapes: true });
-      self.postMessage({ type: 'ready' });
+      const C = v.FaceLandmarker, flat = a => { a = a || []; const o = new Uint16Array(a.length * 2); a.forEach((c, k) => { o[2 * k] = c.start; o[2 * k + 1] = c.end; }); return o; };
+      self.postMessage({ type: 'ready', jaring: { tess: flat(C.FACE_LANDMARKS_TESSELATION), kontur: flat([].concat(C.FACE_LANDMARKS_FACE_OVAL || [], C.FACE_LANDMARKS_LEFT_EYE || [], C.FACE_LANDMARKS_RIGHT_EYE || [],
+        C.FACE_LANDMARKS_LEFT_EYEBROW || [], C.FACE_LANDMARKS_RIGHT_EYEBROW || [], C.FACE_LANDMARKS_LIPS || [], C.FACE_LANDMARKS_LEFT_IRIS || [], C.FACE_LANDMARKS_RIGHT_IRIS || [])) } });
     } catch (err) { self.postMessage({ type: 'error', msg: String((err && err.message) || err) }); }
   } else if (d.type === 'detect' && fl) {
     try {
@@ -693,7 +757,9 @@ self.onmessage = async (e) => {
         const L = lm[33], R = lm[263], N = lm[1];
         const mx = (L.x + R.x) / 2, my = (L.y + R.y) / 2, ed = Math.hypot(R.x - L.x, R.y - L.y) || 1e-6;
         const bs = {}; (((r.faceBlendshapes || [])[i] || {}).categories || []).forEach(c => { bs[c.categoryName] = c.score; });
-        return { yaw: (N.x - mx) / ed, pitch: (N.y - my) / ed, lebar: ed,
+        const pts = new Float32Array(lm.length * 2);
+        for (let k = 0; k < lm.length; k++) { pts[2 * k] = lm[k].x; pts[2 * k + 1] = lm[k].y; }
+        return { pts, yaw: (N.x - mx) / ed, pitch: (N.y - my) / ed, lebar: ed,
           bawah: ((bs.eyeLookDownLeft || 0) + (bs.eyeLookDownRight || 0)) / 2,
           samping: Math.max(((bs.eyeLookOutLeft || 0) + (bs.eyeLookInRight || 0)) / 2, ((bs.eyeLookInLeft || 0) + (bs.eyeLookOutRight || 0)) / 2),
           pejam: Math.min(bs.eyeBlinkLeft || 0, bs.eyeBlinkRight || 0),
@@ -712,27 +778,161 @@ let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
 const AMBANG = { yaw: 0.18, tolehMata: 0.09, pitch: 0.22, nunduk: 0.12, nundukMata: 0.07, mataTambah: 0.15, bawah: 0.28, samping: 0.30, pejam: 0.55, kelopakPejam: 0.45, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
 const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0, normalSejak: 0 };
 function muatWajah() {
+  if (faceWorker) return;
   try {
     faceWorker = new Worker(URL.createObjectURL(new Blob([FACE_WORKER_SRC], { type:'text/javascript' })));
     faceWorker.onmessage = e => {
       const d = e.data;
-      if (d.type === 'ready') faceSiap = true;
+      if (d.type === 'ready') { faceSiap = true; if (d.jaring && d.jaring.tess && d.jaring.tess.length) JARING = d.jaring; }
       else if (d.type === 'error') { info('ai_tidak_aktif', 'deteksi wajah: ' + d.msg); faceWorker.terminate(); faceWorker = null; }
-      else if (d.type === 'hasil') { faceSibuk = false; if (d.wajah) { prosesWajah(d.wajah, Date.now()); if (DEBUG) debugTerima(d.wajah); } }
+      else if (d.type === 'hasil') { faceSibuk = false; if (d.wajah) { simpanTitik(d.wajah); prosesWajah(d.wajah, Date.now()); if (DEBUG) debugTerima(d.wajah); gambarTitik(); } }
     };
     faceWorker.onerror = e => info('ai_tidak_aktif', 'deteksi wajah: ' + String(e.message || 'worker error'));
     faceWorker.postMessage({ type:'init', base: MP });
   } catch (e) { info('ai_tidak_aktif', 'deteksi wajah: ' + String(e.message || e)); }
 }
-setInterval(async () => {   // ±1,5 gambar per detik ke detektor wajah
-  if (!S.aktif || !faceWorker || !faceSiap || document.hidden || !vid.videoWidth) return;
+setInterval(async () => {   // ±1,5 gambar per detik ke detektor wajah (halaman depan & saat ujian)
+  if (!faceWorker || !faceSiap || document.hidden) return;
+  const src = S.aktif ? vid : (kameraHidup() ? $('preview') : null);
+  if (!src || !src.videoWidth) return;
   if (faceSibuk && Date.now() - faceSibukSejak < 10000) return;
   try {
-    const bmp = await createImageBitmap(vid, { resizeWidth: 480, resizeHeight: 360 });
+    const bmp = await createImageBitmap(src, { resizeWidth: 480, resizeHeight: 360 });
     faceSibuk = true; faceSibukSejak = Date.now();
     faceWorker.postMessage({ type:'detect', img: bmp }, [bmp]);
   } catch (e) { faceSibuk = false; }
 }, 500);
+/* ---------- Titik wajah (478 landmark MediaPipe): tampil di kamera + ikut di foto bukti ---------- */
+const TITIK = { pts: null, t: 0 };
+let JARING = null;   // garis tesselasi & kontur wajah dari MediaPipe (dikirim worker saat siap)
+function simpanTitik(w) {
+  if (!w.length) { TITIK.pts = null; TITIK.n = 0; return; }
+  const f = w.reduce((a, b) => b.lebar > a.lebar ? b : a);
+  TITIK.pts = f.pts || null; TITIK.t = Date.now(); TITIK.f = f; TITIK.n = w.length; TITIK.pindai = (TITIK.pindai || 0) + 1;
+}
+function titikSegar() { return TITIK.pts && Date.now() - TITIK.t < 1500; }
+// Tampilan sederhana: ±16 titik utama dihubungkan garis (pelacakan tetap memakai semua titik MediaPipe di latar)
+const KONST_TITIK = [10, 109, 338, 70, 300, 33, 133, 362, 263, 168, 1, 234, 454, 61, 291, 0, 17, 172, 397, 152];
+const KONST_GARIS = [10,109, 10,338, 109,70, 338,300, 70,33, 300,263, 109,234, 338,454, 33,133, 362,263, 133,168, 362,168, 10,168,
+  168,1, 33,1, 263,1, 1,61, 1,291, 61,0, 291,0, 61,17, 291,17, 234,33, 454,263, 234,172, 454,397, 172,61, 397,291, 172,152, 397,152, 17,152, 234,61, 454,291];
+function lukisKonstelasi(x, ox, oy, dw, dh, s, kuning) {
+  const p = TITIK.pts; if (!p) return;
+  const X = k => ox + p[2 * k] * dw, Y = k => oy + p[2 * k + 1] * dh;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let k = 0; k < p.length / 2; k++) { const a = X(k), b = Y(k); if (a < x0) x0 = a; if (a > x1) x1 = a; if (b < y0) y0 = b; if (b > y1) y1 = b; }
+  x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+  // garis penghubung
+  x.strokeStyle = kuning ? 'rgba(255,226,170,0.75)' : 'rgba(235,248,255,0.75)'; x.lineWidth = 1.1 * s; x.beginPath();
+  for (let i = 0; i < KONST_GARIS.length; i += 2) { x.moveTo(X(KONST_GARIS[i]), Y(KONST_GARIS[i])); x.lineTo(X(KONST_GARIS[i + 1]), Y(KONST_GARIS[i + 1])); }
+  x.stroke();
+  // titik utama
+  for (const k of KONST_TITIK) {
+    x.fillStyle = kuning ? 'rgba(255,200,110,0.35)' : 'rgba(150,225,255,0.35)'; x.beginPath(); x.arc(X(k), Y(k), 4.2 * s, 0, 6.2832); x.fill();
+    x.fillStyle = '#ffffff'; x.beginPath(); x.arc(X(k), Y(k), 2.1 * s, 0, 6.2832); x.fill();
+  }
+  // siku bingkai di sekeliling wajah
+  const px = (x1 - x0) * 0.16, py = (y1 - y0) * 0.12, L = Math.min(x1 - x0, y1 - y0) * 0.18;
+  x0 -= px; x1 += px; y0 -= py; y1 += py;
+  x.strokeStyle = kuning ? '#ffb020' : '#ff4d6d'; x.lineWidth = 2.2 * s; x.beginPath();
+  x.moveTo(x0, y0 + L); x.lineTo(x0, y0); x.lineTo(x0 + L, y0);
+  x.moveTo(x1 - L, y0); x.lineTo(x1, y0); x.lineTo(x1, y0 + L);
+  x.moveTo(x1, y1 - L); x.lineTo(x1, y1); x.lineTo(x1 - L, y1);
+  x.moveTo(x0 + L, y1); x.lineTo(x0, y1); x.lineTo(x0, y1 - L);
+  x.stroke(); x.restore();
+}
+// Grafik gerak kepala 10 detik terakhir di panel Vision
+const VRIW = [];
+function grafikVisi(f) {
+  const now = Date.now();
+  if (f) VRIW.push({ t: now, y: f.yaw || 0, p: f.pitch || 0 });
+  while (VRIW.length && now - VRIW[0].t > 10000) VRIW.shift();
+  const c = document.getElementById('vKanvas'); if (!c || !c.clientWidth) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W0 = Math.round(c.clientWidth * dpr), H0 = Math.round(c.clientHeight * dpr);
+  if (c.width !== W0 || c.height !== H0) { c.width = W0; c.height = H0; }
+  const x = c.getContext('2d'); x.clearRect(0, 0, W0, H0);
+  x.strokeStyle = 'rgba(29,111,224,.10)'; x.lineWidth = 1;
+  for (let i = 1; i < 4; i++) { const yy = Math.round(H0 * i / 4) + .5; x.beginPath(); x.moveTo(0, yy); x.lineTo(W0, yy); x.stroke(); }
+  if (VRIW.length < 2) return;
+  const pm = VRIW.reduce((a, b) => a + b.p, 0) / VRIW.length;
+  const garis = (amb, warna) => {
+    x.strokeStyle = warna; x.lineWidth = 1.6 * dpr; x.lineJoin = 'round'; x.beginPath();
+    VRIW.forEach((d, i) => { const xx = W0 - (now - d.t) / 10000 * W0, yy = H0 / 2 - Math.max(-1, Math.min(1, amb(d) / 0.5)) * (H0 / 2 - 3 * dpr); i ? x.lineTo(xx, yy) : x.moveTo(xx, yy); });
+    x.stroke();
+  };
+  garis(d => d.y, '#1d6fe0'); garis(d => d.p - pm, '#10b981');
+}
+// Panel "SIGAP Vision" (kartu ketiga): pembacaan nyata dari model wajah, bukan hiasan
+function hudDepan(ada) {
+  const k = document.getElementById('visiKartu'); if (!k) return;
+  const set = (id, teks, kls) => { const e = document.getElementById(id); if (e.textContent !== teks) e.textContent = teks; e.className = kls || ''; };
+  const kamOn = $('kamLayar').classList.contains('hidup');
+  k.classList.toggle('on', !!ada);
+  document.getElementById('vLive').textContent = ada ? 'LIVE' : (kamOn ? 'MENCARI' : 'SIAGA');
+  if (!ada) {
+    ['vWajah', 'vTitik', 'vKepala', 'vMata', 'vScan'].forEach(id => set(id, kamOn && id === 'vWajah' ? 'MENCARI…' : '—', kamOn && id === 'vWajah' ? 'wr' : 'mati'));
+    document.getElementById('vPersen').textContent = '0%'; document.getElementById('vBar').style.width = '0%';
+    const st = document.getElementById('vStatus'); st.textContent = kamOn ? 'MEMUAT MODEL…' : 'MENUNGGU KAMERA'; st.className = 'vStatus';
+    grafikVisi(null); return;
+  }
+  const f = TITIK.f || {}, yaw = f.yaw || 0, pejam = f.pejam > 0.55;
+  grafikVisi(f);
+  const siap = TITIK.n === 1 && Math.abs(yaw) < 0.12 && !pejam;
+  const skor = Math.max(0, Math.min(100, Math.round(100 - Math.abs(yaw) * 220 - (pejam ? 30 : 0) - (TITIK.n > 1 ? 40 : 0))));
+  set('vWajah', TITIK.n + ' ORANG', TITIK.n === 1 ? '' : 'wr');
+  set('vTitik', String(TITIK.pts.length / 2));
+  set('vKepala', Math.abs(yaw) < 0.12 ? 'LURUS' : (yaw > 0 ? 'KE KIRI' : 'KE KANAN'), Math.abs(yaw) < 0.12 ? '' : 'wr');
+  set('vMata', pejam ? 'TERPEJAM' : 'TERBUKA', pejam ? 'wr' : '');
+  set('vScan', '#' + String(TITIK.pindai || 0).padStart(5, '0'));
+  document.getElementById('vPersen').textContent = skor + '%';
+  document.getElementById('vBar').style.width = skor + '%';
+  const st = document.getElementById('vStatus');
+  st.textContent = siap ? '✓ SIAP UJIAN' : (TITIK.n > 1 ? 'LEBIH DARI 1 WAJAH' : 'ATUR POSISI'); st.className = 'vStatus ' + (siap ? 'ok' : 'wr');
+}
+// Lukis jaring wajah yang halus (garis tipis transparan + kontur mata/alis/bibir/wajah) pada konteks x.
+// (ox, oy, dw, dh) = letak gambar video di kanvas; kuning = saat tidak melihat layar; s = skala tebal garis.
+function lukisTitik(x, ox, oy, dw, dh, kuning, s) {
+  const p = TITIK.pts; if (!p) return;
+  const X = k => ox + p[2 * k] * dw, Y = k => oy + p[2 * k + 1] * dh;
+  x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+  if (JARING) {
+    const garis = (idx, warna, tebal) => {
+      x.strokeStyle = warna; x.lineWidth = tebal; x.beginPath();
+      for (let i = 0; i < idx.length; i += 2) { x.moveTo(X(idx[i]), Y(idx[i])); x.lineTo(X(idx[i + 1]), Y(idx[i + 1])); }
+      x.stroke();
+    };
+    garis(JARING.tess, kuning ? 'rgba(255,214,150,0.28)' : 'rgba(215,240,255,0.30)', 0.55 * s);
+    garis(JARING.kontur, kuning ? 'rgba(255,184,80,0.85)' : 'rgba(140,225,255,0.85)', 1.1 * s);
+  } else {   // cadangan bila daftar garis belum ada: titik kecil yang samar
+    x.fillStyle = kuning ? 'rgba(255,200,120,0.55)' : 'rgba(190,235,255,0.55)';
+    for (let k = 0; k < p.length / 2; k++) { x.beginPath(); x.arc(X(k), Y(k), 0.7 * s, 0, 6.2832); x.fill(); }
+  }
+  x.restore();
+}
+// Gambar titik di atas video (object-fit: cover); dipakai untuk kamera depan dan kamera ujian
+function gambarDi(kanvas, video, ket, teksAwal) {
+  if (!kanvas) return;
+  const cw = kanvas.clientWidth, chh = kanvas.clientHeight;
+  if (!cw || !chh) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (kanvas.width !== Math.round(cw * dpr) || kanvas.height !== Math.round(chh * dpr)) { kanvas.width = Math.round(cw * dpr); kanvas.height = Math.round(chh * dpr); }
+  const x = kanvas.getContext('2d'), W0 = kanvas.width, H0 = kanvas.height;
+  x.clearRect(0, 0, W0, H0);
+  if (!titikSegar() || !video || !video.videoWidth) { if (ket) ket.textContent = teksAwal; if (kanvas.id === 'prevTitik') { $('kamLayar').classList.remove('wajah'); hudDepan(false); } return; }
+  const a = video.videoWidth / video.videoHeight, b = W0 / H0;
+  let dw = W0, dh = H0, ox = 0, oy = 0;
+  if (a > b) { dw = H0 * a; ox = (W0 - dw) / 2; } else { dh = W0 / a; oy = (H0 - dh) / 2; }
+  const menyimpang = S.aktif && !!W.menyimpangSejak;
+  if (kanvas.id === 'prevTitik') {   // halaman depan: tampilan ringkas + panel teks
+    lukisKonstelasi(x, ox, oy, dw, dh, dpr * Math.max(0.8, Math.min(1.4, cw / 320)), false);
+    $('kamLayar').classList.add('wajah'); hudDepan(true);
+  }
+  if (ket) ket.textContent = menyimpang ? 'Lihat ke arah layar.' : 'Wajah dipantau';
+}
+function gambarTitik() {
+  if (S.aktif) gambarDi(document.getElementById('kamTitik'), vid, document.getElementById('ketTitik'), 'Pastikan wajah tetap terlihat.');
+  else gambarDi(document.getElementById('prevTitik'), $('preview'), document.getElementById('ketPrev'), 'Pastikan wajah terlihat jelas di dalam bingkai.');
+}
+setInterval(() => { if (TITIK.pts && !titikSegar()) gambarTitik(); }, 700);   // hapus titik yang sudah basi   // hapus titik yang sudah basi
 function median(arr, k) { const v = arr.map(x => x[k]).sort((a, b) => a - b); return v[v.length >> 1]; }
 function prosesWajah(w, t) {
   if (!S.aktif) return;
@@ -1154,7 +1354,7 @@ function cekSiap() {
 
 $('btnKamera').onclick = async () => {
   $('stKamera').textContent = 'Meminta izin…';
-  try { await nyalakanKamera(); $('stKamera').textContent = '● aktif'; $('stKamera').className = 'ok'; $('kamLayar').classList.add('hidup'); $('stKamera').className = 'ok'; $('btnKamera').textContent = 'Kamera aktif'; }
+  try { await nyalakanKamera(); $('stKamera').textContent = '● aktif'; $('stKamera').className = 'ok'; $('kamLayar').classList.add('hidup'); $('stKamera').className = 'ok'; $('btnKamera').textContent = 'Kamera aktif'; if (!faceWorker) muatWajah(); hudDepan(false); }
   catch (e) {
     $('stKamera').textContent = e.virtual ? 'Kamera virtual tidak diizinkan' : 'Kamera tidak bisa diakses';
     $('stKamera').className = 'err';
@@ -1205,7 +1405,8 @@ function mulaiUjian(r) {
   S.aktif = true;
   setTimeout(setBaseline, 800);
   jadwalSnapshot();
-  if (S.ai) { setTimeout(muatAI, 5000); setTimeout(muatWajah, 3000); }   // AI dimuat belakangan agar awal ujian ringan
+  if (S.ai) { setTimeout(muatAI, 5000); setTimeout(muatWajah, 3000); }
+  else if (faceWorker) { faceWorker.terminate(); faceWorker = null; faceSiap = false; TITIK.pts = null; }   // dosen mematikan Deteksi AI: hentikan pelacak dari halaman depan   // AI dimuat belakangan agar awal ujian ringan
   if (Object.keys(kotor).length) flushSimpan();
 }
 
