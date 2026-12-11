@@ -142,6 +142,8 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
 #ketNav{margin-top:12px;text-align:center}
 #kamKecil{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#dfe7f2;transform:scaleX(-1);display:block}
 .kamBingkai{position:relative;width:100%}
+#arahUjian{display:flex;justify-content:space-between;gap:6px;margin-top:6px;padding:5px 8px;border-radius:7px;font-size:11.5px;background:#eef3fa;color:#475569;transition:background .2s,color .2s}
+#arahUjian b{font-weight:700}#arahUjian.hijau{background:#e7f8ef;color:#0f7a4a}#arahUjian.kuning{background:#fff4e0;color:#9a5b00}#arahUjian.merah{background:#e5484d;color:#fff}
 #kamTitik{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none;border-radius:8px}
 #rec{font-size:10.5px;font-weight:700;color:#fff;background:var(--bad);padding:1px 7px;border-radius:5px;letter-spacing:.04em}
 #watermark{display:none!important}
@@ -337,7 +339,7 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
           <div class="vBaris"><span>Wajah</span><b id="vWajah" class="mati">—</b></div>
           <div class="vBaris"><span>Titik dilacak</span><b id="vTitik" class="mati">—</b></div>
           <div class="vBaris"><span>Arah kepala</span><b id="vKepala" class="mati">—</b></div>
-          <div class="vBaris"><span>Mata</span><b id="vMata" class="mati">—</b></div>
+          <div class="vBaris"><span>Arah mata</span><b id="vMata" class="mati">—</b></div>
           <div class="vBaris"><span>Pemindaian</span><b id="vScan" class="mati">—</b></div>
         </div>
         <div class="vGrafik">
@@ -387,6 +389,7 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
     <aside class="sisiKanan">
       <div class="card kamUjian">
         <div class="kamBingkai"><video id="kamKecil" autoplay muted playsinline></video><canvas id="kamTitik" width="320" height="240" aria-hidden="true"></canvas></div>
+        <div id="arahUjian" style="display:none"></div>
         <div class="kamTeks"><div class="kamUjianJudul"><span>Kamera pengawas</span><span id="rec">● REC</span></div><div class="ket" id="ketTitik">Pastikan wajah tetap terlihat.</div></div>
       </div>
       <div class="card" id="gridBox" style="display:none">
@@ -419,7 +422,7 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
     <li>Ujian berjalan dalam mode layar penuh. Keluar dari layar penuh, pindah tab, atau membuka aplikasi lain dicatat sebagai pelanggaran.</li>
     <li>Copy, paste, klik kanan, dan screenshot diblokir dan dicatat.</li>
     <li>Wajah harus terlihat di kamera. HP lain dan orang lain di depan kamera terdeteksi otomatis.</li>
-    <li id="aturanLihat">Tidak melihat layar lebih dari 1,5 detik (menunduk, menoleh, melirik) memunculkan peringatan; setiap 5 peringatan dihitung 1 pelanggaran. Memejamkan mata tidak dihitung.</li>
+    <li id="aturanLihat">Melihat ke bawah atau ke samping lebih dari 1,5 detik (menunduk, menoleh, melirik) memunculkan peringatan; setiap 5 peringatan dihitung 1 pelanggaran. Melihat ke atas/ke kamera dan memejamkan mata tidak dihitung.</li>
     <li>Kamera virtual (OBS, ManyCam, dan sejenisnya) tidak diizinkan; gunakan kamera bawaan atau webcam USB.</li>
     <li>Jika pelanggaran mencapai batas, jawaban dikumpulkan otomatis.</li>
     <li>Nama dan NIM Anda tampil sebagai tanda air di layar soal.</li>
@@ -443,6 +446,14 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
   <button id="btnFS" class="besar">Kembali ke layar penuh</button>
 </div></div>
 
+<div id="ovKalibrasi" class="overlay" style="background:rgba(244,248,253,.97);backdrop-filter:none">
+  <div style="position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#0f5bd6;box-shadow:0 0 0 8px rgba(15,91,214,.18),0 0 0 18px rgba(15,91,214,.08)"></div>
+  <div style="position:fixed;left:0;right:0;bottom:12%;text-align:center;padding:0 20px">
+    <div style="font-weight:700;font-size:17px;color:#1c2b3e;margin-bottom:6px">Kalibrasi kamera</div>
+    <div id="kalPesan" style="color:#4a5d75;font-size:14.5px">Lihat titik biru di tengah layar…</div>
+    <div style="width:220px;height:6px;border-radius:3px;background:#dbe6f4;margin:12px auto 0;overflow:hidden"><i id="kalBar" style="display:block;height:100%;width:0;background:#0f5bd6;transition:width .3s"></i></div>
+  </div>
+</div>
 <div id="ovKamera" class="overlay"><div class="card">
   <div class="ikon bad">📷</div>
   <h2>Kamera terputus</h2>
@@ -470,11 +481,10 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
 
 <script>
 /* =====================================================================
-   TEMPEL URL APLIKASI WEB APPS SCRIPT DI SINI (berakhiran /exec)
+   SIGAP Exam v7 — data ujian disimpan di Firebase (sigap-fb.js)
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycby8RX5JVO-mBc9dFsEpzFXUAwwWje54LeIiSbD_fuIokcB4_-vq_0cAt62WsMTxInEpVw/exec';
-// Mode pratinjau: dibuka dari file di komputer, atau dengan ?demo di alamat. Tidak tersambung ke server.
 const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search);
+const FB = DEMO ? null : import('./sigap-fb.js?v=9');
 
 /* ============================ DASAR ============================ */
 const $ = id => document.getElementById(id);
@@ -501,20 +511,23 @@ const S = { aktif:false, sid:'', nim:'', nama:'', soal:[], idx:0, jawaban:{}, of
             pel:0, maks:3, bolehKembali:false, snapshot:90, ai:true, pakaiFS:false };
 const now = () => Date.now() + S.offset;
 
-async function api(action, data, tries = 1) {
+// Pesan server yang berarti "sedang sibuk/penuh" → cukup dicoba lagi, bukan kesalahan peserta.
+const SIBUK = /too many|invoked|simultan|lock|timed? ?out|exceeded|try again|coba lagi|service|layanan|sibuk|kunci|unavailable|internal error/i;
+async function api(action, data, tries = 1, onCoba) {
   if (DEMO) return demoApi(action, data);
-  if (API_URL.indexOf('http') !== 0) throw Object.assign(new Error('URL Apps Script belum diisi di index.html (API_URL).'), { server:true });
   let lastErr;
   for (let i = 0; i < tries; i++) {
     try {
-      const r = await fetch(API_URL, { method:'POST', body: JSON.stringify(Object.assign({ action }, data)) });
-      const j = await r.json();
-      if (!j.ok) throw Object.assign(new Error(j.error || 'Gagal'), { server:true });
-      return j;
+      return await (await FB).mhsApi(action, data);
     } catch (e) {
+      if (!e.server && SIBUK.test(e.message || '')) e.sibuk = true;
       lastErr = e;
       if (e.server) throw e;
-      if (i < tries - 1) await sleep(1500 * (i + 1));
+      if (i < tries - 1) {
+        if (onCoba) onCoba(i + 1);
+        // jeda bertambah + acak, agar ratusan peserta tidak mencoba ulang pada detik yang sama
+        await sleep(Math.min(8000, 1000 * Math.pow(2, i)) * (0.5 + Math.random()));
+      }
     }
   }
   throw lastErr;
@@ -536,7 +549,7 @@ async function demoApi(action, d) {
     if (String(d.token).toUpperCase() !== 'DEMO') throw Object.assign(new Error('Mode pratinjau: gunakan token DEMO.'), { server:true });
     return { ok:true, sessionId:'demo', nim:d.nim, nama:'Mahasiswa Contoh', mk:'Metode Gravitasi', judul:'UTS Semester Ganjil 2026', serverNow:Date.now(),
       deadline:Date.now() + 30 * 60000, qStart:Date.now(), index:0, maks:3, bolehKembali:false, snapshot:90, ai:true,
-      lihatDetik: Number(new URLSearchParams(location.search).get('detik')) || 1.5, peringatan: Number(new URLSearchParams(location.search).get('peringatan')) || 5, pelanggaran:0, jawaban:{}, questions:DEMO_SOAL };
+      lihatDetik: Number(new URLSearchParams(location.search).get('detik')) || 3, peringatan: Number(new URLSearchParams(location.search).get('peringatan')) || 5, pelanggaran:0, jawaban:{}, questions:DEMO_SOAL };
   }
   if (action === 'log') { if ((d.jenis || []).some(j => DIHITUNG.includes(j))) demoPel++; return { ok:true, pelanggaran:demoPel, maks:3, autoSubmit:demoPel >= 3 }; }
   if (action === 'submit') { let b = 0; Object.keys(DEMO_KUNCI).forEach(k => { if ((d.jawaban || {})[k] === DEMO_KUNCI[k]) b++; }); return { ok:true, tampilkanSkor:true, skor:b, maks:3, nilai:Math.round(b / 3 * 10000) / 100 }; }
@@ -750,6 +763,7 @@ self.onmessage = async (e) => {
     } catch (err) { self.postMessage({ type: 'error', msg: String((err && err.message) || err) }); }
   } else if (d.type === 'detect' && fl) {
     try {
+      const IW = d.img.width || 480, IH = d.img.height || 360;
       const r = fl.detect(d.img);
       if (d.img.close) d.img.close();
       const wajah = (r.faceLandmarks || []).map((lm, i) => {
@@ -758,13 +772,25 @@ self.onmessage = async (e) => {
         const bs = {}; (((r.faceBlendshapes || [])[i] || {}).categories || []).forEach(c => { bs[c.categoryName] = c.score; });
         const pts = new Float32Array(lm.length * 2);
         for (let k = 0; k < lm.length; k++) { pts[2 * k] = lm[k].x; pts[2 * k + 1] = lm[k].y; }
-        return { pts, yaw: (N.x - mx) / ed, pitch: (N.y - my) / ed, lebar: ed,
+        // Sudut kepala 3D dari normal bidang wajah (dahi-dagu x pipi kiri-kanan), dalam derajat.
+        // pitchDeg positif = wajah menghadap ke bawah; yawDeg = menoleh (tanda tidak penting, dipakai nilai mutlaknya).
+        const P = k => [lm[k].x * IW, lm[k].y * IH, lm[k].z * IW];
+        const a = P(10), b = P(152), c = P(234), e2 = P(454);
+        const u = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], v = [e2[0] - c[0], e2[1] - c[1], e2[2] - c[2]];
+        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        if (n[2] > 0) n = [-n[0], -n[1], -n[2]];               // arahkan normal ke kamera (z negatif = dekat kamera)
+        const pitchDeg = Math.atan2(n[1], -n[2]) * 180 / Math.PI, yawDeg = Math.atan2(n[0], -n[2]) * 180 / Math.PI;
+        return { pts, yaw: (N.x - mx) / ed, pitch: (N.y - my) / ed, lebar: ed, pitchDeg, yawDeg,
+          mataBawah: ((bs.eyeLookDownLeft || 0) + (bs.eyeLookDownRight || 0)) / 2,
+          mataAtas: ((bs.eyeLookUpLeft || 0) + (bs.eyeLookUpRight || 0)) / 2,
           bawah: ((bs.eyeLookDownLeft || 0) + (bs.eyeLookDownRight || 0)) / 2,
           samping: Math.max(((bs.eyeLookOutLeft || 0) + (bs.eyeLookInRight || 0)) / 2, ((bs.eyeLookInLeft || 0) + (bs.eyeLookOutRight || 0)) / 2),
           pejam: Math.min(bs.eyeBlinkLeft || 0, bs.eyeBlinkRight || 0),
           lirikBawah: Math.min(bs.eyeLookDownLeft || 0, bs.eyeLookDownRight || 0),
           irisY: lm.length > 477 ? (((lm[468].y - (lm[33].y + lm[133].y) / 2) / (Math.hypot(lm[133].x - lm[33].x, lm[133].y - lm[33].y) || 1e-6)) +
                  ((lm[473].y - (lm[362].y + lm[263].y) / 2) / (Math.hypot(lm[263].x - lm[362].x, lm[263].y - lm[362].y) || 1e-6))) / 2 : 0,
+          irisX: lm.length > 477 ? (((lm[468].x - (lm[33].x + lm[133].x) / 2) / (Math.hypot(lm[133].x - lm[33].x, lm[133].y - lm[33].y) || 1e-6)) +
+                 ((lm[473].x - (lm[362].x + lm[263].x) / 2) / (Math.hypot(lm[263].x - lm[362].x, lm[263].y - lm[362].y) || 1e-6))) / 2 : 0,
           kelopak: ((Math.hypot(lm[159].x - lm[145].x, lm[159].y - lm[145].y) / (Math.hypot(lm[133].x - lm[33].x, lm[133].y - lm[33].y) || 1e-6)) +
                     (Math.hypot(lm[386].x - lm[374].x, lm[386].y - lm[374].y) / (Math.hypot(lm[263].x - lm[362].x, lm[263].y - lm[362].y) || 1e-6))) / 2 };
       });
@@ -773,9 +799,15 @@ self.onmessage = async (e) => {
   }
 };`;
 let faceWorker = null, faceSiap = false, faceSibuk = false, faceSibukSejak = 0;
-// Ambang penyimpangan dari posisi awal peserta (dikalibrasi otomatis di awal ujian)
-const AMBANG = { yaw: 0.18, tolehMata: 0.09, pitch: 0.22, nunduk: 0.12, nundukMata: 0.07, mataTambah: 0.15, bawah: 0.28, samping: 0.30, pejam: 0.55, kelopakPejam: 0.45, lamaMs: 1500, hilangMs: 6000, perPelanggaran: 5 };
-const W = { base: null, kal: [], kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0, normalSejak: 0 };
+// Ambang (derajat) dihitung dari posisi saat menatap layar (kalibrasi dengan aba-aba di awal ujian).
+// Hanya arah yang berguna untuk mencontek yang dihitung: KE BAWAH dan KE SAMPING. Melihat ke atas / ke kamera tidak dihitung.
+//   arah bawah  = kepala turun (derajat) + lirikan mata ke bawah x DERAJAT_MATA
+//   arah samping = kepala menoleh (derajat) + lirikan mata ke samping x DERAJAT_MATA
+// Arah MATA ke bawah diukur dari 3 sinyal (diambil nilai tengahnya agar tidak mudah salah):
+//   iris turun (x derajatIrisY), kelopak menyipit / skor kedip naik (x derajatKedip), celah kelopak mengecil (x derajatKelopak).
+//   Angka diambil dari rekaman uji wajah asli (12 Des 2026): skor lirikan-bawah MediaPipe ternyata tidak membedakan, jadi tidak dipakai.
+const AMBANG = { bawahDeg: 25, sampingDeg: 25, derajatMata: 30, derajatIris: 150, derajatIrisY: 650, derajatKedip: 160, derajatKelopak: 140, pejam: 0.55, kelopakPejam: 0.45, pejamMirip: 0.4, kepalaPejam: 5, kepalaIkut: 6, mataMin: 15, lamaMs: 3000, hilangMs: 6000, perPelanggaran: 5 };
+const W = { base: null, kal: [], kalibrasi: null, kosongSejak: 0, fKosong: false, ganda: 0, fGanda: false, menyimpangSejak: 0, fMenyimpang: false, teguran: 0, normalSejak: 0 };
 function muatWajah() {
   if (faceWorker) return;
   try {
@@ -784,7 +816,7 @@ function muatWajah() {
       const d = e.data;
       if (d.type === 'ready') { faceSiap = true; if (d.jaring && d.jaring.tess && d.jaring.tess.length) JARING = d.jaring; }
       else if (d.type === 'error') { info('ai_tidak_aktif', 'deteksi wajah: ' + d.msg); faceWorker.terminate(); faceWorker = null; }
-      else if (d.type === 'hasil') { faceSibuk = false; if (d.wajah) { simpanTitik(d.wajah); prosesWajah(d.wajah, Date.now()); if (DEBUG) debugTerima(d.wajah); gambarTitik(); } }
+      else if (d.type === 'hasil') { faceSibuk = false; if (d.wajah) { simpanTitik(d.wajah); kalibrasiDepan(d.wajah); prosesWajah(d.wajah, Date.now()); if (DEBUG) debugTerima(d.wajah); gambarTitik(); } }
     };
     faceWorker.onerror = e => info('ai_tidak_aktif', 'deteksi wajah: ' + String(e.message || 'worker error'));
     faceWorker.postMessage({ type:'init', base: MP });
@@ -814,6 +846,33 @@ function titikSegar() { return TITIK.pts && Date.now() - TITIK.t < 1500; }
 const KONST_TITIK = [10, 109, 338, 70, 300, 33, 133, 362, 263, 168, 1, 234, 454, 61, 291, 0, 17, 172, 397, 152];
 const KONST_GARIS = [10,109, 10,338, 109,70, 338,300, 70,33, 300,263, 109,234, 338,454, 33,133, 362,263, 133,168, 362,168, 10,168,
   168,1, 33,1, 263,1, 1,61, 1,291, 61,0, 291,0, 61,17, 291,17, 234,33, 454,263, 234,172, 454,397, 172,61, 397,291, 172,152, 397,152, 17,152, 234,61, 454,291];
+const MATA_KIRI = [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246];
+const MATA_KANAN = [362, 382, 381, 380, 374, 373, 390, 249, 263, 466, 388, 387, 386, 385, 384, 398];
+/** Jejak mata: garis tepi kelopak, lingkaran iris, dan panah arah lirikan. */
+function lukisMata(x, ox, oy, dw, dh, s) {
+  const p = TITIK.pts; if (!p || p.length < 478 * 2) return;
+  const X = k => ox + p[2 * k] * dw, Y = k => oy + p[2 * k + 1] * dh;
+  const f = TITIK.f, B = S.aktif ? W.base : DEPAN.base;
+  let gx = 0, gy = 0, waspada = false;
+  if (f && B && f.irisX != null) {
+    const m = arahMata(f, B); gx = (f.irisX - B.irisX) * AMBANG.derajatIris;
+    gy = m.bawah > 0 ? m.bawah : -Math.max(0, (B.irisY - f.irisY) * AMBANG.derajatIrisY);   // panah ke atas juga ditampilkan
+    waspada = S.aktif ? !!W.menyimpangSejak : (m.bawah > 12 || Math.abs(gx) > 12);
+  }
+  x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const [kontur, pusat, a, b] of [[MATA_KIRI, 468, 469, 471], [MATA_KANAN, 473, 474, 476]]) {
+    x.strokeStyle = 'rgba(120,220,255,0.95)'; x.lineWidth = 1.2 * s; x.beginPath();
+    kontur.forEach((k, i) => i ? x.lineTo(X(k), Y(k)) : x.moveTo(X(k), Y(k))); x.closePath(); x.stroke();
+    const cx = X(pusat), cy = Y(pusat), r = Math.max(2 * s, Math.hypot(X(a) - X(b), Y(a) - Y(b)) / 2);
+    x.strokeStyle = waspada ? '#ffb44d' : '#2ee6a6'; x.lineWidth = 1.6 * s; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = waspada ? '#ffb44d' : '#2ee6a6'; x.beginPath(); x.arc(cx, cy, 1.4 * s, 0, Math.PI * 2); x.fill();
+    if (B) {   // panah arah lirikan (panjang sebanding derajat)
+      const L = r * 2.2, ux = Math.max(-1, Math.min(1, gx / 30)), uy = Math.max(-1, Math.min(1, gy / 30));
+      if (Math.hypot(ux, uy) > 0.15) { x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + ux * L, cy + uy * L); x.stroke(); }
+    }
+  }
+  x.restore();
+}
 function lukisKonstelasi(x, ox, oy, dw, dh, s, kuning) {
   const p = TITIK.pts; if (!p) return;
   const X = k => ox + p[2 * k] * dw, Y = k => oy + p[2 * k + 1] * dh;
@@ -880,7 +939,8 @@ function hudDepan(ada) {
   set('vWajah', TITIK.n + ' ORANG', TITIK.n === 1 ? '' : 'wr');
   set('vTitik', String(TITIK.pts.length / 2));
   set('vKepala', Math.abs(yaw) < 0.12 ? 'LURUS' : (yaw > 0 ? 'KE KIRI' : 'KE KANAN'), Math.abs(yaw) < 0.12 ? '' : 'wr');
-  set('vMata', pejam ? 'TERPEJAM' : 'TERBUKA', pejam ? 'wr' : '');
+  const am = pejam ? ['TERPEJAM', 'wr'] : (teksArahMata(TITIK.f, DEPAN.base) || ['MENYESUAIKAN…', 'mati']);
+  set('vMata', am[0], am[1]);
   set('vScan', '#' + String(TITIK.pindai || 0).padStart(5, '0'));
   document.getElementById('vPersen').textContent = skor + '%';
   document.getElementById('vBar').style.width = skor + '%';
@@ -916,16 +976,34 @@ function gambarDi(kanvas, video, ket, teksAwal) {
   if (kanvas.width !== Math.round(cw * dpr) || kanvas.height !== Math.round(chh * dpr)) { kanvas.width = Math.round(cw * dpr); kanvas.height = Math.round(chh * dpr); }
   const x = kanvas.getContext('2d'), W0 = kanvas.width, H0 = kanvas.height;
   x.clearRect(0, 0, W0, H0);
-  if (!titikSegar() || !video || !video.videoWidth) { if (ket) ket.textContent = teksAwal; if (kanvas.id === 'prevTitik') { $('kamLayar').classList.remove('wajah'); hudDepan(false); } return; }
+  if (!titikSegar() || !video || !video.videoWidth) { if (ket) ket.textContent = teksAwal; if (kanvas.id === 'prevTitik') { $('kamLayar').classList.remove('wajah'); hudDepan(false); } else statusArah(false); return; }
   const a = video.videoWidth / video.videoHeight, b = W0 / H0;
   let dw = W0, dh = H0, ox = 0, oy = 0;
   if (a > b) { dw = H0 * a; ox = (W0 - dw) / 2; } else { dh = W0 / a; oy = (H0 - dh) / 2; }
   const menyimpang = S.aktif && !!W.menyimpangSejak;
   if (kanvas.id === 'prevTitik') {   // halaman depan: tampilan ringkas + panel teks
     lukisKonstelasi(x, ox, oy, dw, dh, dpr * Math.max(0.8, Math.min(1.4, cw / 320)), false);
+    lukisMata(x, ox, oy, dw, dh, dpr * Math.max(0.8, Math.min(1.4, cw / 320)));
     $('kamLayar').classList.add('wajah'); hudDepan(true);
-  }
+  } else statusArah(true);   // saat ujian: tanpa animasi di wajah, cukup teks arah di bawah foto
   if (ket) ket.textContent = menyimpang ? 'Lihat ke arah layar.' : 'Wajah dipantau';
+}
+/** Baris status di bawah foto kamera saat ujian: arah mata & kepala; merah saat melewati batas. */
+function statusArah(ada) {
+  const el = document.getElementById('arahUjian'); if (!el) return;
+  const isi = (m, k, kls) => { const h = '<span>Mata: <b>' + m + '</b></span><span>Kepala: <b>' + k + '</b></span>'; if (el.innerHTML !== h) el.innerHTML = h; el.className = kls; };
+  if (!S.ai) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const f = TITIK.f;
+  if (!ada || !f) return isi('TIDAK TERLIHAT', '—', 'merah');
+  if (W.kalibrasi || !W.base) return isi('MENYESUAIKAN…', '…', '');
+  if (f.pejam > AMBANG.pejam && f.kelopak < W.base.kelopak * AMBANG.kelopakPejam) return isi('TERPEJAM', 'LURUS', '');
+  const g = arahPandang(f), m = g.mata;
+  if (g.pejam) return isi('TERPEJAM', 'LURUS', '');
+  const mata = m.bawah > AMBANG.bawahDeg * 0.6 ? 'KE BAWAH' : (m.samping > AMBANG.sampingDeg * 0.6 ? 'KE SAMPING' : 'KE LAYAR ✓');
+  const kepala = g.kepalaBawah > AMBANG.bawahDeg * 0.6 ? 'MENUNDUK' : (g.kepalaSamping > AMBANG.sampingDeg * 0.6 ? 'MENOLEH' : 'LURUS');
+  const lewat = g.bawah > AMBANG.bawahDeg || g.samping > AMBANG.sampingDeg;
+  isi(mata, kepala, lewat ? 'merah' : (mata !== 'KE LAYAR ✓' || kepala !== 'LURUS' ? 'kuning' : 'hijau'));
 }
 function gambarTitik() {
   if (S.aktif) gambarDi(document.getElementById('kamTitik'), vid, document.getElementById('ketTitik'), 'Pastikan wajah tetap terlihat.');
@@ -933,6 +1011,97 @@ function gambarTitik() {
 }
 setInterval(() => { if (TITIK.pts && !titikSegar()) gambarTitik(); }, 700);   // hapus titik yang sudah basi   // hapus titik yang sudah basi
 function median(arr, k) { const v = arr.map(x => x[k]).sort((a, b) => a - b); return v[v.length >> 1]; }
+function dasarDari(arr) {
+  return { pitchDeg: median(arr, 'pitchDeg'), yawDeg: median(arr, 'yawDeg'), mataBawah: median(arr, 'mataBawah'),
+           samping: median(arr, 'samping'), pejam: median(arr, 'pejam') || 0, kelopak: median(arr, 'kelopak') || 0.3, irisY: median(arr, 'irisY'), irisX: median(arr, 'irisX') };
+}
+/* Halaman depan: posisi "menatap layar" diambil otomatis dari ±10 bacaan pertama (untuk menampilkan arah mata). */
+const DEPAN = { data: [], base: null, hilangSejak: 0 };
+function kalibrasiDepan(w) {
+  if (S.aktif) return;
+  if (!w.length) { if (!DEPAN.hilangSejak) DEPAN.hilangSejak = Date.now(); else if (Date.now() - DEPAN.hilangSejak > 3000) { DEPAN.data = []; DEPAN.base = null; } return; }
+  DEPAN.hilangSejak = 0;
+  if (DEPAN.base) return;
+  const f = w.reduce((a, b) => b.lebar > a.lebar ? b : a);
+  if (f.pejam > AMBANG.pejam || Math.abs(f.yaw) > 0.15) return;
+  DEPAN.data.push(f);
+  if (DEPAN.data.length >= 10) DEPAN.base = dasarDari(DEPAN.data);
+}
+/** Teks arah mata untuk panel (dari sudut pandang peserta). */
+function teksArahMata(f, B) {
+  if (!f || !B || f.irisX == null) return null;
+  const m = arahMata(f, B), kx = (f.irisX - B.irisX) * AMBANG.derajatIris, ka = (B.irisY - f.irisY) * AMBANG.derajatIrisY;
+  if (m.bawah > 12) return ['KE BAWAH ' + Math.round(m.bawah) + '°', 'wr'];
+  if (Math.abs(kx) > 12) return [(kx > 0 ? 'KE KIRI ' : 'KE KANAN ') + Math.round(Math.abs(kx)) + '°', 'wr'];
+  if (ka > 12) return ['KE ATAS', ''];
+  return ['KE LAYAR ✓', ''];
+}
+const tengah3 = (a, b, c) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
+/** Arah MATA (tanpa kepala) relatif terhadap saat menatap layar, dalam derajat. */
+function arahMata(f, B = W.base) {
+  const batas = v => Math.max(-20, Math.min(45, v));
+  const iris = batas((f.irisY - B.irisY) * AMBANG.derajatIrisY);                              // iris turun dari garis sudut mata
+  const otot = batas((f.pejam - (B.pejam || 0)) * AMBANG.derajatKedip);                       // kelopak menutupi mata (skor kedip naik)
+  const kelopak = batas((B.kelopak - f.kelopak) / (B.kelopak || 0.3) * AMBANG.derajatKelopak); // celah mata mengecil
+  const irisSamping = Math.abs(f.irisX - B.irisX) * AMBANG.derajatIris;
+  const ototSamping = Math.max(0, f.samping - B.samping) * AMBANG.derajatMata;
+  return { iris, otot, kelopak, bawah: Math.max(0, tengah3(iris, otot, kelopak)), samping: (irisSamping + ototSamping) / 2 };
+}
+/** Arah pandang relatif terhadap posisi saat menatap layar (derajat). Nilai negatif (ke atas) dibuang. */
+function arahPandang(f) {
+  const B = W.base;
+  const kepalaBawah = f.pitchDeg - B.pitchDeg;                       // + = kepala turun
+  const kepalaSamping = Math.abs(f.yawDeg - B.yawDeg);
+  const m = arahMata(f);
+  // Mata tampak terpejam (skor kedip tinggi) TANPA kepala ikut turun = memejam, bukan melirik ke bawah meja.
+  // Melirik ke bawah meja hampir selalu disertai kepala turun >= 5 derajat (rekaman uji 12 Des 2026).
+  const pejam = f.pejam >= AMBANG.pejamMirip && kepalaBawah < AMBANG.kepalaPejam;
+  // Ke bawah hanya dihitung bila MATA melirik ke bawah (>= 15 derajat) DAN kepala ikut turun (>= 6 derajat).
+  // Kepala diam = tidak dihitung (memejam sebelah, mengucek mata). Kepala menunduk tapi mata tetap ke layar
+  // (pusing, memegang kepala) = tidak dihitung.
+  if (pejam || kepalaBawah < AMBANG.kepalaIkut) m.bawah = 0;
+  const lirikBawah = m.bawah >= AMBANG.mataMin;
+  return { kepalaBawah, kepalaSamping, mata: m, pejam,
+    bawah: lirikBawah ? Math.max(0, kepalaBawah) + m.bawah : 0,
+    samping: kepalaSamping + m.samping };
+}
+/* ---------- Kalibrasi dengan aba-aba: "lihat titik di tengah layar" ±3 detik sebelum soal tampil ---------- */
+function mulaiKalibrasi(coba = 0) {
+  if (!S.ai || !S.aktif) return;
+  if (!faceSiap) {                                   // pelacak wajah belum siap: tunggu sebentar, atau pakai kalibrasi otomatis
+    if (coba < 12) setTimeout(() => mulaiKalibrasi(coba + 1), 1000);
+    return;
+  }
+  W.base = null; W.kal = [];
+  W.kalibrasi = { mulai: Date.now(), data: [] };
+  $('kalPesan').textContent = 'Lihat titik biru di tengah layar dan tahan posisi kepala sebentar…';
+  overlay('ovKalibrasi', true);
+  clearTimeout(W.kalTimer);
+  W.kalTimer = setTimeout(() => selesaiKalibrasi(true), 15000);   // jangan menahan peserta terlalu lama
+}
+function kalibrasiTerima(f, t) {
+  const K = W.kalibrasi;
+  if (f.pejam > AMBANG.pejam) return;
+  K.data.push(f);
+  if (K.data.length > 12) K.data.shift();
+  const n = K.data.length;
+  $('kalBar').style.width = Math.min(100, n / 6 * 100) + '%';
+  if (n < 6 || t - K.mulai < 2500) return;
+  // stabil? (kepala tidak bergerak lebih dari ±4° selama pengambilan)
+  const p = K.data.map(x => x.pitchDeg), y = K.data.map(x => x.yawDeg);
+  const sebaran = Math.max(Math.max(...p) - Math.min(...p), Math.max(...y) - Math.min(...y));
+  if (sebaran > 8) { $('kalPesan').textContent = 'Tahan kepala tetap diam sambil melihat titik biru…'; K.data = K.data.slice(-3); return; }
+  selesaiKalibrasi(false);
+}
+function selesaiKalibrasi(waktuHabis) {
+  const K = W.kalibrasi; if (!K) return;
+  clearTimeout(W.kalTimer);
+  W.kalibrasi = null;
+  if (K.data.length >= 3) W.base = dasarDari(K.data);      // bila gagal, kalibrasi otomatis (cadangan) yang dipakai
+  overlay('ovKalibrasi', false);
+  if (waktuHabis) info('kalibrasi', K.data.length >= 3 ? 'kalibrasi kurang stabil' : 'wajah tidak terbaca saat kalibrasi');
+  setTimeout(cobaBuka, 200);
+}
 function prosesWajah(w, t) {
   if (!S.aktif) return;
   if (!w.length) {                                   // tidak ada wajah
@@ -945,27 +1114,20 @@ function prosesWajah(w, t) {
   if (w.length >= 2) { if (++W.ganda >= 3 && !W.fGanda) { W.fGanda = true; langgar('orang_lain', w.length + ' wajah terdeteksi'); } }
   else { W.ganda = 0; W.fGanda = false; }
   const f = w.reduce((a, b) => b.lebar > a.lebar ? b : a);   // wajah terbesar = peserta
-  if (!W.base) {                                     // kalibrasi: posisi normal saat membaca soal
+  if (W.kalibrasi) { kalibrasiTerima(f, t); return; }      // sedang kalibrasi dengan aba-aba
+  if (!W.base) {                                     // cadangan: kalibrasi otomatis bila kalibrasi beraba-aba gagal
     if (!(f.pejam > AMBANG.pejam)) W.kal.push(f);   // jangan kalibrasi saat mata terpejam
-    if (W.kal.length >= 8) W.base = { yaw: median(W.kal, 'yaw'), pitch: median(W.kal, 'pitch'), bawah: median(W.kal, 'bawah'), samping: median(W.kal, 'samping'), kelopak: median(W.kal, 'kelopak') || 0.3 };
+    if (W.kal.length >= 8) W.base = dasarDari(W.kal);
     return;
   }
   // Mata benar-benar terpejam = tidak bisa melihat apa pun, jadi bukan kecurangan: abaikan arah mata DAN posisi kepala.
-  // Syarat ganda supaya lirikan ke HP di pangkuan (kelopak turun sebagian) tidak ikut lolos:
-  // skor kedip tinggi DAN bukaan kelopak jauh lebih kecil daripada saat menatap layar.
+  // Syarat ganda supaya lirikan ke HP di pangkuan (kelopak turun sebagian) tidak ikut lolos.
   const pejam = f.pejam > AMBANG.pejam && f.kelopak < W.base.kelopak * AMBANG.kelopakPejam;
   if (pejam) { W.menyimpangSejak = 0; W.fMenyimpang = false; tutupTegur(); return; }
-  const dy = Math.abs(f.yaw - W.base.yaw), dp = Math.abs(f.pitch - W.base.pitch);
-  const db = f.bawah - W.base.bawah, ds = f.samping - W.base.samping;
-  const turun = f.pitch - W.base.pitch;   // positif = kepala turun
+  const g = arahPandang(f);
   const sebab = [];
-  if (dy > AMBANG.yaw) sebab.push('menoleh');
-  else if (dy > AMBANG.tolehMata && ds > AMBANG.mataTambah) sebab.push('kepala & mata ke samping');
-  if (turun > AMBANG.nunduk) sebab.push('menunduk');
-  else if (turun < -AMBANG.pitch) sebab.push('mendongak');
-  else if (turun > AMBANG.nundukMata && db > AMBANG.mataTambah) sebab.push('kepala & mata ke bawah');
-  if (db > AMBANG.bawah) sebab.push('pandangan ke bawah');
-  if (ds > AMBANG.samping) sebab.push('pandangan ke samping');
+  if (g.bawah > AMBANG.bawahDeg) sebab.push(g.kepalaBawah > AMBANG.bawahDeg * 0.7 ? 'menunduk' : 'mata melirik ke bawah');
+  if (g.samping > AMBANG.sampingDeg) sebab.push(g.kepalaSamping > AMBANG.sampingDeg * 0.7 ? 'menoleh' : 'melirik ke samping');
   if (sebab.length) {
     if (!W.menyimpangSejak) W.menyimpangSejak = t;
     if (t - W.menyimpangSejak >= AMBANG.lamaMs && !W.fMenyimpang) { W.fMenyimpang = true; tegur(sebab); }
@@ -991,12 +1153,13 @@ function tegur(sebab) {
   if (ke === n) langgar('menunduk_menoleh', n + 'x tidak melihat layar (terakhir: ' + sebab.join(', ') + ')');
 }
 // Pengaturan dari dosen (per ujian): berapa detik tidak melihat layar, dan berapa peringatan = 1 pelanggaran
-function aturLihat(detik, per) {
-  const d = Math.min(30, Math.max(0.5, Number(detik) || 1.5)), n = Math.min(20, Math.max(1, Math.round(Number(per) || 5)));
+function aturLihat(detik, per, bawah, samping) {
+  const d = Math.min(30, Math.max(0.5, Number(detik) || 3)), n = Math.min(20, Math.max(1, Math.round(Number(per) || 5)));
   AMBANG.lamaMs = d * 1000; AMBANG.perPelanggaran = n;
+  AMBANG.bawahDeg = Math.min(60, Math.max(5, Number(bawah) || 25)); AMBANG.sampingDeg = Math.min(70, Math.max(8, Number(samping) || 25));
   const el = document.getElementById('aturanLihat');
-  if (el) el.textContent = 'Tidak melihat layar lebih dari ' + String(d).replace('.', ',') + ' detik (menunduk, menoleh, melirik) memunculkan peringatan; ' +
-    (n === 1 ? 'setiap peringatan langsung dihitung 1 pelanggaran.' : 'setiap ' + n + ' peringatan dihitung 1 pelanggaran.') + ' Memejamkan mata tidak dihitung.';
+  if (el) el.textContent = 'Melihat ke bawah atau ke samping lebih dari ' + String(d).replace('.', ',') + ' detik (menunduk, menoleh, melirik) memunculkan peringatan; ' +
+    (n === 1 ? 'setiap peringatan langsung dihitung 1 pelanggaran.' : 'setiap ' + n + ' peringatan dihitung 1 pelanggaran.') + ' Melihat ke atas/ke kamera dan memejamkan mata tidak dihitung.';
 }
 function tutupTegur() { clearTimeout(tegurTimer); tegurTimer = setTimeout(() => document.getElementById('tegur').classList.remove('tampil'), 800); }
 
@@ -1020,14 +1183,15 @@ function debugPanel() {
     <div style="font:700 13px system-ui;margin-bottom:6px">Alat uji deteksi mata</div>
     <div id="dbgNilai">menunggu wajah…</div>
     <div id="dbgArah" style="margin:8px 0;padding:8px;border-radius:8px;background:#1c2d47;font:600 13px system-ui;min-height:20px"></div>
-    <button id="dbgMulai" style="width:100%;padding:8px;font:600 13px system-ui;border-radius:8px;border:0;background:#3b8cff;color:#fff;cursor:pointer">Mulai rekam uji (30 detik, ada bunyi bip)</button>
+    <button id="dbgMulai" style="width:100%;padding:8px;font:600 13px system-ui;border-radius:8px;border:0;background:#3b8cff;color:#fff;cursor:pointer">Mulai rekam uji (42 detik, ada bunyi bip)</button>
     <textarea id="dbgHasil" readonly style="display:none;width:100%;height:120px;margin-top:8px;font:11px ui-monospace,monospace;border-radius:6px;padding:6px"></textarea>
   </div>`);
   dbgEl = document.getElementById('dbg');
   document.getElementById('dbgMulai').onclick = debugMulai;
 }
-const DBG_FASE = [['layar', 'Tatap layar seperti biasa', 6000], ['lirik', 'Lirik ke pangkuan / meja, kepala tetap tegak', 6000], ['toleh', 'Menoleh ke kanan atau kiri', 6000],
-                  ['pejam', 'PEJAMKAN MATA sampai bunyi bip berikutnya', 6000], ['nunduk', 'Menunduk (kepala turun)', 6000]];
+const DBG_FASE = [['layar', 'Tatap layar seperti biasa', 6000], ['kamera', 'Lihat ke KAMERA / ke atas (tidak boleh dihitung)', 6000],
+                  ['lirik', 'Lirik ke pangkuan / meja, kepala tetap tegak', 6000], ['nunduk', 'Menunduk (kepala turun)', 6000],
+                  ['lirikS', 'Lirik ke samping (kanan/kiri), kepala tetap', 6000], ['toleh', 'Menoleh ke kanan atau kiri', 6000], ['pejam', 'PEJAMKAN MATA sampai bunyi bip berikutnya', 6000]];
 let dbgAudio = null, dbgFaseKe = -1;
 function bip(n = 1) {
   try { dbgAudio = dbgAudio || new (window.AudioContext || window.webkitAudioContext)();
@@ -1045,8 +1209,11 @@ function debugTerima(w) {
   const f = w.length ? w.reduce((a, b) => b.lebar > a.lebar ? b : a) : null;
   const B = W.base || {};
   document.getElementById('dbgNilai').innerHTML = !f ? 'wajah tidak terlihat' :
-    `kedip(min) ${r2(f.pejam)} | lirikBawah ${r2(f.lirikBawah)}<br>bawah(rata) ${r2(f.bawah)} (awal ${B.bawah != null ? r2(B.bawah) : '–'})<br>` +
-    `irisY ${r2(f.irisY)} | kelopak ${r2(f.kelopak)} (awal ${B.kelopak != null ? r2(B.kelopak) : '–'})<br>pitch ${r2(f.pitch)} (awal ${B.pitch != null ? r2(B.pitch) : '–'}) | yaw ${r2(f.yaw)}<br>` +
+    `kepala turun ${f.pitchDeg.toFixed(1)}° (awal ${B.pitchDeg != null ? B.pitchDeg.toFixed(1) + '°' : '–'}) | toleh ${f.yawDeg.toFixed(1)}° (awal ${B.yawDeg != null ? B.yawDeg.toFixed(1) + '°' : '–'})<br>` +
+    (W.base ? (m => `MATA ke bawah ${m.bawah.toFixed(0)}° (iris ${m.iris.toFixed(0)}° · otot ${m.otot.toFixed(0)}° · kelopak ${m.kelopak.toFixed(0)}°) | samping ${m.samping.toFixed(0)}°<br>`)(arahMata(f)) : '') +
+    `irisY ${r2(f.irisY)} (awal ${B.irisY != null ? r2(B.irisY) : '–'}) irisX ${r2(f.irisX)} | skor bawah ${r2(f.mataBawah)} | kelopak ${r2(f.kelopak)}<br>` +
+    (W.base ? (g => `<b>ARAH BAWAH ${g.bawah.toFixed(0)}°</b> (batas ${AMBANG.bawahDeg}) | <b>SAMPING ${g.samping.toFixed(0)}°</b> (batas ${AMBANG.sampingDeg})<br>`)(arahPandang(f)) : '') +
+    `kedip ${r2(f.pejam)} | kelopak ${r2(f.kelopak)}<br>` +
     `kamera: terang ${kamTerakhir ? Math.round(kamTerakhir.b) : '–'} kontras ${kamTerakhir ? kamTerakhir.sd.toFixed(1) : '–'} (normal ${kamNormal.n ? Math.round(kamNormal.b) + '/' + kamNormal.sd.toFixed(1) : '–'})${kamTerakhir && kamTerakhir.tertutup ? ' <b style="color:#ff7b7b">TERTUTUP</b>' : ''}<br>` +
     `status: ${W.base ? (f.pejam > AMBANG.pejam && f.kelopak < W.base.kelopak * AMBANG.kelopakPejam ? '<b style="color:#7fd3a8">pejam (diabaikan)</b>' : W.menyimpangSejak ? '<b style="color:#ffb44d">menyimpang</b>' : 'normal') : 'kalibrasi…'}`;
   if (!dbgRekam) return;
@@ -1054,18 +1221,22 @@ function debugTerima(w) {
   for (const fz of DBG_FASE) { if (t < acc + fz[2]) { fase = fz; break; } acc += fz[2]; }
   const arah = document.getElementById('dbgArah');
   if (!fase) {
-    const B0 = W.base || {}; const baris = ['fase   kedip lirikB bawah irisY kelop pitch  yaw'];
+    const dl = dbgRekam.data.layar || [];
+    const B0 = W.base || (dl.length >= 3 ? dasarDari(dl) : DEPAN.base) || {};
+    const pandang = f => { const s0 = W.base; W.base = B0; try { return arahPandang(f); } finally { W.base = s0; } };
+    const baris = ['fase   kpBwh° toleh° irisY irisX skBwh kedip kelop MATAbwh° ARAHbwh° ARAHsmp° n'];
     for (const [k] of DBG_FASE) {
       const d = dbgRekam.data[k] || [];
-      const med = key => { const v = d.map(x => x[key]).sort((a, b) => a - b); return v.length ? r2(v[v.length >> 1]) : ' –  '; };
-      baris.push(`${k.padEnd(6)} ${med('pejam')}  ${med('lirikBawah')}  ${med('bawah')} ${med('irisY')} ${med('kelopak')} ${med('pitch')} ${med('yaw')}  n=${d.length}`);
-      if (k === 'nunduk') baris.push(`awal   kelopak ${B0.kelopak != null ? r2(B0.kelopak) : '–'} pitch ${B0.pitch != null ? r2(B0.pitch) : '–'} bawah ${B0.bawah != null ? r2(B0.bawah) : '–'}`);
+      const med = (key, dg) => { const v = d.map(x => x[key]).sort((a, b) => a - b); return v.length ? (dg ? v[v.length >> 1].toFixed(1).padStart(5) : r2(v[v.length >> 1])) : '  –  '; };
+      const ar = B0.pitchDeg != null && d.length ? (() => { const g = d.map(pandang); const m = (key, fn) => { const v = g.map(fn || (x => x[key])).sort((a, b) => a - b); return v[v.length >> 1].toFixed(0).padStart(4); }; return m('', x => x.mata.bawah) + '     ' + m('bawah') + '    ' + m('samping'); })() : '   –     –      – ';
+      baris.push(`${k.padEnd(6)} ${med('pitchDeg', 1)}  ${med('yawDeg', 1)}  ${med('irisY')}  ${med('irisX')}  ${med('mataBawah')}  ${med('pejam')}  ${med('kelopak')}  ${ar}   ${d.length}`);
     }
+    baris.push(`awal   kepala ${B0.pitchDeg != null ? B0.pitchDeg.toFixed(1) : '–'}° toleh ${B0.yawDeg != null ? B0.yawDeg.toFixed(1) : '–'}° mataBawah ${B0.mataBawah != null ? r2(B0.mataBawah) : '–'} | batas bawah ${AMBANG.bawahDeg}° samping ${AMBANG.sampingDeg}°`);
     const h = document.getElementById('dbgHasil'); h.value = baris.join('\n'); h.style.display = 'block';
     arah.textContent = 'Selesai. Kirim angka di bawah ini ke Claude (salin atau foto).';
     document.getElementById('dbgMulai').disabled = false; dbgRekam = null; bip(3); return;
   }
-  const ke = DBG_FASE.indexOf(fase); if (ke !== dbgFaseKe) { if (dbgFaseKe >= 0) bip(ke === 3 ? 2 : 1); dbgFaseKe = ke; }
+  const ke = DBG_FASE.indexOf(fase); if (ke !== dbgFaseKe) { if (dbgFaseKe >= 0) bip(fase[0] === 'pejam' ? 2 : 1); dbgFaseKe = ke; }
   const sisa = Math.ceil((acc + fase[2] - t) / 1000);
   arah.textContent = fase[1] + ' … ' + sisa;
   if (f && t - acc > 1200) (dbgRekam.data[fase[0]] = dbgRekam.data[fase[0]] || []).push(f);   // abaikan 1,2 dtk awal tiap fase
@@ -1232,21 +1403,29 @@ const kotor = {}; let tSimpan = null, menyimpan = false;
 function statusSimpan(t, cls) { const el = $('tSimpan'); el.textContent = t; el.className = 'pill ' + (cls || ''); }
 function backup() { try { localStorage.setItem('ujian_' + S.sid, JSON.stringify(S.jawaban)); } catch (e) {} }
 function simpanJawaban(id, val, segera) {
-  S.jawaban[id] = val; kotor[id] = val; backup(); statusSimpan('Menyimpan…');
-  clearTimeout(tSimpan); tSimpan = setTimeout(flushSimpan, segera ? 0 : 900);
+  S.jawaban[id] = val; kotor[id] = val; backup(); statusSimpan('Tersimpan di perangkat');
+  // Dikirim ke server paling lambat ±20 detik kemudian (digabung), agar kuota Firebase hemat saat ratusan peserta.
+  if (segera) { clearTimeout(tSimpan); tSimpan = setTimeout(flushSimpan, 0); }
+  else if (!tSimpan) tSimpan = setTimeout(flushSimpan, 20000);
 }
 async function flushSimpan() {
   if (menyimpan) { clearTimeout(tSimpan); tSimpan = setTimeout(flushSimpan, 700); return; }
+  tSimpan = null;
   const kirim = Object.assign({}, kotor);
   if (!Object.keys(kirim).length) { statusSimpan('Tersimpan ✓', 'hijau'); return; }
-  menyimpan = true;
+  menyimpan = true; tSimpan = null;
   try {
-    await api('save', { sessionId:S.sid, jawaban:kirim });
+    await api('save', { sessionId:S.sid, jawaban:kirim, index:S.idx });
     for (const k in kirim) if (kotor[k] === kirim[k]) delete kotor[k];
     statusSimpan(Object.keys(kotor).length ? 'Menyimpan…' : 'Tersimpan ✓', 'hijau');
   } catch (e) {
-    if (e.server) { statusSimpan(e.message, 'merah'); if (/habis|selesai/i.test(e.message)) kumpulkan('Otomatis: waktu ujian habis'); }
-    else { statusSimpan('Offline — akan dikirim ulang', 'merah'); clearTimeout(tSimpan); tSimpan = setTimeout(flushSimpan, 5000); }
+    // Hanya kode resmi dari server yang boleh mengakhiri ujian; error lain (server sibuk, jaringan) cukup dicoba lagi.
+    if (e.kode === 'HABIS') kumpulkan('Otomatis: waktu ujian habis');
+    else if (e.kode === 'SELESAI') kumpulkan('Ujian sudah ditutup di server');
+    else {
+      statusSimpan(e.sibuk ? 'Server ramai — jawaban aman, dikirim ulang' : e.server ? e.message : 'Offline — akan dikirim ulang', 'merah');
+      clearTimeout(tSimpan); tSimpan = setTimeout(flushSimpan, 3000 + Math.random() * 5000);
+    }
   } finally { menyimpan = false; }
 }
 
@@ -1301,7 +1480,10 @@ function pindahKe(i) {
   if (!S.bolehKembali && i < S.idx) return;
   flushSimpan();
   S.idx = i; S.qStart = now(); render();
-  api('next', { sessionId:S.sid, index:i }, 2).catch(() => {});
+  // Posisi soal hanya perlu dicatat server bila ada batas waktu per soal / tidak boleh kembali.
+  // Selain itu cukup ikut terkirim bersama simpan jawaban berikutnya (mengurangi beban server).
+  const q = S.soal[i];
+  if (!S.bolehKembali || (q && q.waktu > 0)) api('next', { sessionId:S.sid, index:i }, 3).catch(() => {});
 }
 function berikutnya() {
   if (S.idx === S.soal.length - 1) { konfirmasiKumpul(); return; }
@@ -1375,7 +1557,8 @@ $('btnMulai').onclick = async () => {
   S.pakaiFS = FS_OK && !SEB ? await masukFS() : false;
   memuat('Menyiapkan ujian…');
   try {
-    const r = await api('start', { nim:$('inNim').value.trim(), token:$('inToken').value.trim(), perangkat:PERANGKAT, seb:SEB, ua:UA }, 2);
+    const r = await api('start', { nim:$('inNim').value.trim(), token:$('inToken').value.trim(), perangkat:PERANGKAT, seb:SEB, ua:UA }, 7,
+      n => memuat(`Server sedang ramai, mencoba lagi (${n})…`));
     mulaiUjian(r);
   } catch (e) {
     overlay('ovMemuat', false); keluarFS();
@@ -1388,7 +1571,7 @@ function mulaiUjian(r) {
   S.offset = r.serverNow - Date.now(); S.deadline = r.deadline; S.qStart = r.qStart;
   S.idx = Math.min(Math.max(0, r.index), S.soal.length - 1);
   S.pel = r.pelanggaran; S.maks = r.maks; S.bolehKembali = r.bolehKembali; S.snapshot = r.snapshot; S.ai = r.ai;
-  aturLihat(r.lihatDetik, r.peringatan);
+  aturLihat(r.lihatDetik, r.peringatan, r.batasBawah, r.batasSamping);
   S.jawaban = r.jawaban || {};
   try {   // gabungkan cadangan lokal (jika ada jawaban yang belum sempat terkirim)
     const lokal = JSON.parse(localStorage.getItem('ujian_' + S.sid) || '{}');
@@ -1403,6 +1586,7 @@ function mulaiUjian(r) {
   overlay('ovMemuat', false);
   S.aktif = true;
   setTimeout(setBaseline, 800);
+  if (S.ai) setTimeout(mulaiKalibrasi, 400);   // ambil posisi "menatap layar" dengan aba-aba sebelum soal dikerjakan
   jadwalSnapshot();
   if (S.ai) { setTimeout(muatAI, 5000); setTimeout(muatWajah, 3000); }
   else if (faceWorker) { faceWorker.terminate(); faceWorker = null; faceSiap = false; TITIK.pts = null; }   // dosen mematikan Deteksi AI: hentikan pelacak dari halaman depan   // AI dimuat belakangan agar awal ujian ringan
@@ -1418,10 +1602,16 @@ async function kumpulkan(alasan) {
   ['ovPeringatan','ovFS','ovKamera','ovKonfirmasi'].forEach(id => overlay(id, false));
   samarkan(false);
   memuat('Mengirim jawaban…');
+  // Saat waktu habis, ratusan peserta mengumpulkan bersamaan: sebar kirimannya beberapa detik (server memberi kelonggaran 2 menit).
+  if (/^Otomatis: waktu/.test(alasan)) await sleep(Math.random() * 8000);
   let r = null, gagal = '';
-  for (let i = 0; i < 15 && !r; i++) {
+  for (let i = 0; i < 25 && !r; i++) {
     try { r = await api('submit', { sessionId:S.sid, alasan, jawaban:S.jawaban }); }
-    catch (e) { if (e.server) { gagal = e.message; break; } memuat(`Koneksi bermasalah, mencoba lagi (${i + 1})…`); await sleep(3000); }
+    catch (e) {
+      if (e.kode === 'SESI' || (e.server && i >= 4)) { gagal = e.message; break; }
+      memuat(e.sibuk || !e.server ? `Server ramai, mencoba lagi (${i + 1})…` : `Mencoba lagi (${i + 1})…`);
+      await sleep(Math.min(10000, 1500 * Math.pow(1.6, i)) * (0.5 + Math.random()));
+    }
   }
   overlay('ovMemuat', false);
   document.body.classList.remove('ujian');
@@ -1434,6 +1624,7 @@ async function kumpulkan(alasan) {
     let isi = `${S.nama} (${S.nim}) — ${alasan}. Anda boleh menutup halaman ini.`;
     $('sIkon').className = 'ikon ok'; $('sIkon').textContent = '✓';
     if (r.tampilkanSkor) { $('sSkor').style.display = ''; $('sSkor').textContent = r.nilai; isi = `Nilai Anda · benar ${r.skor} dari ${r.maks} soal. ` + isi; }
+    else if (r.nilaiTertunda) isi = 'Nilai belum bisa ditampilkan karena server sedang ramai; dosen dapat melihat nilai Anda. ' + isi;
     $('sIsi').textContent = isi; $('btnUlangKirim').style.display = 'none';
   } else {
     $('sJudul').textContent = 'Jawaban belum terkirim';

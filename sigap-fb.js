@@ -245,7 +245,6 @@ export async function mhsApi(action, data) {
 
 /* ============================ PANEL DOSEN ============================ */
 const D = { user: null, live: null };
-const SHEET_URL = 'https://docs.google.com/spreadsheets/d/19lF63OQ7Lf6v675mm6brvOXIz47gXuDs2d9LqD16xvY/edit';
 const isSuper = () => D.user && D.user.peran === 'superadmin';
 const uRef = k => doc(db, 'ujian', k);
 const angka = (x, lo, hi, d) => { const n = Number(x); return (x === '' || x === null || x === undefined || isNaN(n)) ? d : Math.min(hi, Math.max(lo, n)); };
@@ -346,7 +345,8 @@ const LABEL_LOG = {
 };
 
 const DA = {
-  async a_me() { return { user: D.user, sheetUrl: isSuper() ? SHEET_URL : '' }; },
+  async a_me() { return { user: D.user, sheetUrl: '' }; },
+  async a_folder() { return isSuper() ? await gas('akar', {}, 2, true) : { url: '' }; },
 
   async a_list() {
     const q = isSuper() ? collection(db, 'ujian') : query(collection(db, 'ujian'), where('pemilik', '==', D.user.username));
@@ -498,12 +498,13 @@ const DA = {
 
   async a_hapus(p) {
     const k = p.kode;
-    const ses = await semuaDok('ujian', k, 'sesi');
-    if (ses.length) await gas('ekspor', { kode: k }, 2, true);   // arsipkan hasil ke Google Sheet dulu
+    // Folder ujian di Google Drive (Sheet hasil + semua foto) dibuang ke Sampah Drive dulu, selagi data ujian masih ada untuk cek pemilik.
+    let drive = true;
+    try { await gas('hapus', { kode: k }, 2, true); } catch (e) { if (/akses|login|tidak terdaftar/i.test(e.message)) throw e; drive = false; }
     tutupLive();
     await Promise.all(['akses', 'sesi', 'log', 'peserta', 'paket'].map(async sub => hapusSemua(await semuaDok('ujian', k, sub))));
     await deleteDoc(uRef(k));
-    return {};
+    return { drive };
   },
 
   async a_ekspor(p) { return await gas('ekspor', { kode: p.kode }, 3, true); },

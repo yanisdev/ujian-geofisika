@@ -148,7 +148,7 @@ td input{padding:6px 9px}
 </style>
 </head>
 <body>
-<div id="demoBar" class="demoBar hidden">Mode pratinjau: data contoh, tidak tersambung ke Google Sheet. Masuk dengan password apa saja.</div>
+<div id="demoBar" class="demoBar hidden">Mode pratinjau: data contoh, tidak tersambung ke server. Masuk dengan password apa saja.</div>
 
 <!-- ===================== LOGIN ===================== -->
 <div id="vLogin" class="hidden">
@@ -159,10 +159,8 @@ td input{padding:6px 9px}
     </div>
     <div class="card loginKartu">
       <form id="fLogin">
-        <input id="lUser" placeholder="NIP atau email" autocomplete="username">
-        <input id="lPass" type="password" placeholder="Password" autocomplete="current-password">
-        <label class="sw" style="margin:0 0 12px;font-weight:500"><input type="checkbox" onchange="$('lPass').type=this.checked?'text':'password'"><i></i>Tampilkan password</label>
-        <button type="submit" id="btnLogin">Masuk</button>
+        <p class="muted" style="margin:0 0 14px">Masuk dengan akun Google yang sudah didaftarkan admin.</p>
+        <button type="submit" id="btnLogin" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Masuk dengan Google</button>
         <div id="lErr" class="err"></div>
       </form>
     </div>
@@ -182,8 +180,7 @@ td input{padding:6px 9px}
       </div>
       <div class="menuIsi">
         <a id="mDosen" onclick="bukaDosen()">Kelola dosen</a>
-        <a id="mSheet" target="_blank" rel="noopener">Buka Google Sheet data</a>
-        <a onclick="bukaModal('mPass')">Ganti password</a>
+        <a id="mSheet" target="_blank" rel="noopener" class="hidden">Buka folder Sigap-Exam (Drive)</a>
         <a onclick="keluar()">Keluar</a>
       </div>
     </div>
@@ -234,6 +231,9 @@ td input{padding:6px 9px}
           <div><label class="f">Rata-rata jeda foto acak (detik)</label><input id="fSnap" type="number" min="20"></div>
           <div><label class="f">Peringatan jika tidak melihat layar lebih dari (detik)</label><input id="fLihat" type="number" min="0.5" max="30" step="0.5"></div>
           <div><label class="f">Jumlah peringatan = 1 pelanggaran</label><input id="fPeringatan" type="number" min="1" max="20"></div>
+          <div><label class="f">Batas melihat ke bawah (derajat)</label><input id="fBawah" type="number" min="5" max="60" step="1"><small class="muted">Makin kecil makin peka. Bawaan 25°. Melihat ke atas/kamera tidak dihitung.</small></div>
+          <div><label class="f">Batas melihat ke samping (derajat)</label><input id="fSamping" type="number" min="8" max="70" step="1"><small class="muted">Bawaan 25°.</small></div>
+          <div><label class="f">Jumlah soal yang tampil ke tiap mahasiswa (0 = semua)</label><input id="fJumlahSoal" type="number" min="0" placeholder="0"><small class="muted">Bank soal: tiap mahasiswa mendapat soal acak berbeda sebanyak ini.</small></div>
         </div>
         <div class="seksi">Aturan</div>
         <div class="togel">
@@ -302,7 +302,7 @@ td input{padding:6px 9px}
     <!-- Hasil -->
     <section id="tHasil" class="hidden">
       <div class="ringkas" id="hRingkas" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
-      <div class="toolbar"><b>Rekap nilai</b><div class="sp"></div><button class="sek kecil" onclick="muatHasil()">Segarkan</button><a id="hSheet" target="_blank" rel="noopener"><button class="sek kecil">Buka di Google Sheet</button></a><button class="kecil" onclick="unduhHasil()">Unduh Excel</button><button class="sek kecil" onclick="hapusHasil()" style="color:var(--bad)">Hapus semua hasil</button></div>
+      <div class="toolbar"><b>Rekap nilai</b><div class="sp"></div><button class="sek kecil" onclick="muatHasil()">Segarkan</button><button class="sek kecil" id="btnEkspor" onclick="eksporSheet()">Kirim ke Google Sheet</button><a id="hSheet" target="_blank" rel="noopener" class="hidden"><button class="sek kecil">Buka di Google Sheet</button></a><button class="kecil" onclick="unduhHasil()">Unduh Excel</button><button class="sek kecil" onclick="hapusHasil()" style="color:var(--bad)">Hapus semua hasil</button></div>
       <p class="muted" style="margin:0 0 10px">Menghapus hasil juga menghapus sesi ujiannya, sehingga mahasiswa dapat mengerjakan ulang dengan NIM dan token yang sama. Catatan pelanggaran dan foto bukti tetap tersimpan.</p>
       <div class="card" style="padding:0;overflow:hidden"><div class="tblWrap" style="border:0;border-radius:0"><table id="hTabel"></table></div></div>
     </section>
@@ -323,13 +323,13 @@ td input{padding:6px 9px}
 
 <div class="overlay" id="mDosenM"><div class="card" style="max-width:760px">
   <h2>Kelola dosen</h2>
-  <p class="muted" style="margin-top:-6px">Dosen masuk dengan NIP dan password. Setiap dosen hanya melihat ujian miliknya; admin utama melihat semua.</p>
-  <div class="tblWrap" style="max-height:300px"><table><thead><tr><th>NIP / username</th><th>Nama</th><th>Peran</th><th>Status</th><th></th></tr></thead><tbody id="dBody"></tbody></table></div>
+  <p class="muted" style="margin-top:-6px">Dosen masuk dengan akun Google (Gmail atau email kampus). Daftarkan emailnya di sini. Setiap dosen hanya melihat ujian miliknya; admin utama melihat semua.</p>
+  <div class="tblWrap" style="max-height:300px"><table><thead><tr><th>Email Google</th><th>Nama</th><th>Peran</th><th>Status</th><th></th></tr></thead><tbody id="dBody"></tbody></table></div>
   <div class="seksi" id="dFormJudul">Tambah dosen</div>
   <div class="form2">
-    <div><label class="f">NIP</label><input id="dUser" placeholder="198001012005011001"></div>
+    <div><label class="f">Email Google</label><input id="dUser" type="email" placeholder="nama@gmail.com"></div>
     <div><label class="f">Nama lengkap</label><input id="dNama" placeholder="Dr. Nama Dosen"></div>
-    <div><label class="f">Password <span class="muted" id="dPwKet">(minimal 6 karakter)</span></label><input id="dPw" type="text" placeholder="Password awal"></div>
+    <input id="dPw" type="hidden"><span id="dPwKet" class="hidden"></span>
     <div><label class="f">Peran</label><select id="dPeran"><option value="dosen">Dosen</option><option value="superadmin">Admin utama</option></select></div>
   </div>
   <label class="sw" style="margin-top:12px"><input type="checkbox" id="dAktifC" checked><i></i>Akun aktif</label>
@@ -348,8 +348,10 @@ td input{padding:6px 9px}
 /* =====================================================================
    SIGAP Exam — Panel Dosen. Developed by Yanis Mawardinur
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycby8RX5JVO-mBc9dFsEpzFXUAwwWje54LeIiSbD_fuIokcB4_-vq_0cAt62WsMTxInEpVw/exec';
-const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search) || API_URL.indexOf('http') !== 0;
+// SIGAP Exam v7: data di Firebase (sigap-fb.js); dosen login dengan akun Google.
+const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search);
+const FB = DEMO ? null : import('./sigap-fb.js?v=9');
+let FBm = null; if (FB) FB.then(m => { FBm = m; }).catch(() => {});   // modul siap lebih awal: jendela login Google dibuka langsung saat klik
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -371,8 +373,8 @@ async function api(action, data = {}) {
   let j;
   if (DEMO) { j = await demoApi(body); }
   else {
-    const r = await fetch(API_URL, { method:'POST', body: JSON.stringify(body) });
-    j = await r.json();
+    try { j = await (await FB).dosenApi(action, data); }
+    catch (e) { j = { ok:false, error: e.message }; }
   }
   if (!j.ok) {
     if (j.error === 'SESI_HABIS') { keluar(true); throw new Error('Sesi berakhir, silakan masuk lagi.'); }
@@ -385,8 +387,8 @@ async function api(action, data = {}) {
 $('fLogin').onsubmit = async e => {
   e.preventDefault(); $('lErr').textContent = ''; $('btnLogin').disabled = true;
   try {
-    const r = await api('a_login', { username: $('lUser').value.trim(), password: $('lPass').value });
-    st.token = r.token; st.user = r.user; simpanSesi(); $('lPass').value = '';
+    if (DEMO) { const r = await api('a_login', {}); st.token = r.token; st.user = r.user; }
+    else { st.user = await (FBm ? FBm.dosenLogin() : (await FB).dosenLogin()); st.token = 'google'; if (!st.user) return; }
     await masukApp();
   } catch (err) { $('lErr').textContent = err.message; }
   $('btnLogin').disabled = false;
@@ -397,10 +399,12 @@ async function masukApp() {
   $('uNama').textContent = st.user.nama; $('uPeran').textContent = st.user.peran === 'superadmin' ? 'Admin utama' : 'Dosen';
   $('uAv').textContent = (st.user.nama.replace(/^(dr|prof|ir)\.?\s+/i, '')[0] || 'D').toUpperCase();
   $('mDosen').classList.toggle('hidden', st.user.peran !== 'superadmin');
-  $('mSheet').classList.toggle('hidden', !st.sheetUrl); if (st.sheetUrl) $('mSheet').href = st.sheetUrl;
+  $('mSheet').classList.add('hidden');
+  if (!DEMO && st.user.peran === 'superadmin') api('a_folder').then(r => { if (r.url) { $('mSheet').href = r.url; $('mSheet').classList.remove('hidden'); } }).catch(() => {});
   keDaftar();
 }
 function keluar(diam) {
+  if (FB) FB.then(m => m.dosenKeluar()).catch(() => {});
   st.token = ''; st.user = null; try { sessionStorage.removeItem('sigap_admin'); } catch (e) {}
   clearInterval(st.timer); $('vApp').classList.add('hidden'); $('vLogin').classList.remove('hidden');
   if (diam === true) $('lErr').textContent = 'Sesi berakhir, silakan masuk lagi.';
@@ -437,7 +441,7 @@ async function aktifDariKartu(kode, el) {
 function ujianBaru() {
   st.baru = true;
   st.cur = { kode:'', mk:'', judul:'', aktif:false, durasi:90, perSoal:0, bolehKembali:false, maks:3, acakSoal:true, acakOpsi:true,
-             ai:true, tampilkanSkor:false, wajibSeb:false, masukUlang:true, buka:null, tutup:null, snapshot:90, lihatDetik:1.5, peringatan:5 };
+             ai:true, tampilkanSkor:false, wajibSeb:false, masukUlang:true, buka:null, tutup:null, snapshot:90, lihatDetik:3, peringatan:5, jumlahSoal:0, batasBawah:25, batasSamping:25 };
   st.peserta = []; st.soal = [];
   tampilDetail(); acakKode();
 }
@@ -473,12 +477,12 @@ async function ubahAktif(v) {
 }
 function linkMhs() { return new URL('./', location.href).href.replace(/admin\.html.*$/, ''); }
 function salinLink() {
-  const t = `${st.cur.mk} — ${st.cur.judul}\nLink ujian: ${DEMO ? 'https://yanisdev.github.io/ujian-geofisika/' : linkMhs()}\nToken: ${st.cur.kode}`;
+  const t = `${st.cur.mk} — ${st.cur.judul}\nLink ujian: ${DEMO ? 'https://yanisdev.github.io/sigap/' : linkMhs()}\nToken: ${st.cur.kode}`;
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Link & token disalin, siap dibagikan')).catch(() => toast('Token: ' + st.cur.kode));
 }
 
 /* --- Pengaturan --- */
-const F = { fMk:'mk', fJudul:'judul', fKode:'kode', fDurasi:'durasi', fPerSoal:'perSoal', fMaks:'maks', fSnap:'snapshot', fLihat:'lihatDetik', fPeringatan:'peringatan' };
+const F = { fMk:'mk', fJudul:'judul', fKode:'kode', fDurasi:'durasi', fPerSoal:'perSoal', fMaks:'maks', fSnap:'snapshot', fLihat:'lihatDetik', fPeringatan:'peringatan', fJumlahSoal:'jumlahSoal', fBawah:'batasBawah', fSamping:'batasSamping' };
 const C = { fAcakSoal:'acakSoal', fAcakOpsi:'acakOpsi', fKembali:'bolehKembali', fSkor:'tampilkanSkor', fAi:'ai', fUlang:'masukUlang', fSeb:'wajibSeb' };
 function isiFormAtur() {
   const u = st.cur;
@@ -508,8 +512,8 @@ async function simpanAtur() {
   } catch (e) { toast(e.message, 1); }
 }
 function hapusUjian() {
-  konfirmasi('Hapus ujian ini?', `Ujian "${st.cur.judul}" beserta daftar peserta dan soalnya akan dihapus. Rekap hasil dan foto bukti yang sudah ada tetap tersimpan di Google Sheet/Drive.`, async () => {
-    try { await api('a_hapus', { kode: st.cur.kode }); toast('Ujian dihapus'); keDaftar(); } catch (e) { toast(e.message, 1); }
+  konfirmasi('Hapus ujian ini?', `Ujian "${st.cur.judul}" beserta peserta, soal, dan hasilnya akan dihapus. Folder ujian di Google Drive (Sheet hasil dan semua foto bukti) ikut dibuang ke Sampah Drive dan masih bisa dipulihkan selama 30 hari. Unduh Excel dulu bila hasil masih diperlukan.`, async () => {
+    try { const r = await api('a_hapus', { kode: st.cur.kode }); toast(r.drive === false ? 'Ujian dihapus, tetapi folder Drive gagal dihapus (hapus manual di folder Sigap-Exam)' : 'Ujian dan file Drive-nya dihapus', r.drive === false ? 1 : 0); keDaftar(); } catch (e) { toast(e.message, 1); }
   });
 }
 
@@ -646,7 +650,6 @@ let hasilData = null;
 async function muatHasil() {
   try {
     const r = await api('a_hasil', { kode: st.cur.kode }); hasilData = r;
-    $('hSheet').classList.toggle('hidden', !r.url); if (r.url) $('hSheet').href = r.url;
     if (!r.rows.length) { $('hRingkas').innerHTML = ''; $('hTabel').innerHTML = '<tr><td class="kosong">Belum ada mahasiswa yang mengumpulkan.</td></tr>'; return; }
     const iN = r.header.indexOf('Nilai PG (0-100)');
     const nilai = r.rows.map(x => parseFloat(String(x[iN]).replace(',', '.'))).filter(n => !isNaN(n));
@@ -657,6 +660,15 @@ async function muatHasil() {
     $('hTabel').innerHTML = `<thead><tr>${tampil.map(i => `<th>${esc(r.header[i])}</th>`).join('')}<th></th></tr></thead><tbody>` +
       r.rows.map((x, k) => `<tr>${tampil.map(i => `<td>${esc(x[i])}</td>`).join('')}<td style="text-align:right"><button class="sek kecil" style="color:var(--bad)" onclick="hapusHasil(${k})" aria-label="Hapus hasil ${esc(x[1])}">Hapus</button></td></tr>`).join('') + '</tbody>';
   } catch (e) { toast(e.message, 1); }
+}
+async function eksporSheet() {
+  const b = $('btnEkspor'); b.disabled = true; b.textContent = 'Mengirim…';
+  try {
+    const r = await api('a_ekspor', { kode: st.cur.kode });
+    $('hSheet').href = r.url; $('hSheet').classList.remove('hidden');
+    toast(r.jumlah + ' baris dikirim ke Google Sheet "Hasil ' + st.cur.kode + '" (folder Sigap-Exam)');
+  } catch (e) { toast(e.message, 1); }
+  b.disabled = false; b.textContent = 'Kirim ke Google Sheet';
 }
 function hapusHasil(k) {
   if (!hasilData || !hasilData.rows.length) return toast('Belum ada hasil untuk dihapus', 1);
@@ -737,7 +749,7 @@ async function demoApi(b) {
       const x = b.ujian; if (!/^[A-Z0-9-]{4,20}$/.test(x.kode)) return { ok:false, error:'Kode/token harus 4–20 karakter: huruf, angka, atau tanda minus.' };
       if (!x.mk || !x.judul) return { ok:false, error:'Mata kuliah dan judul wajib diisi.' };
       if (b.baru && U(x.kode)) return { ok:false, error:'Kode sudah dipakai.' };
-      const lama = U(x.kode); const u = Object.assign(lama || { aktif:false, pemilik: demo.user.username, dibuat: Date.now() }, x, { durasi:+x.durasi || 60, perSoal:+x.perSoal || 0, maks:+x.maks || 3, snapshot:+x.snapshot || 90, lihatDetik:+x.lihatDetik || 1.5, peringatan:+x.peringatan || 5 });
+      const lama = U(x.kode); const u = Object.assign(lama || { aktif:false, pemilik: demo.user.username, dibuat: Date.now() }, x, { durasi:+x.durasi || 60, perSoal:+x.perSoal || 0, maks:+x.maks || 3, snapshot:+x.snapshot || 90, lihatDetik:+x.lihatDetik || 3, peringatan:+x.peringatan || 5 });
       if (!lama) { demo.ujian.unshift(u); demo.peserta[u.kode] = []; demo.soal[u.kode] = []; }
       return { ok:true, ujian: Object.assign({}, u) };
     }
@@ -763,8 +775,13 @@ async function demoApi(b) {
 /* ============================ MULAI ============================ */
 (async function () {
   if (DEMO) $('demoBar').classList.remove('hidden');
-  const s = bacaSesi();
-  if (s && s.token) { st.token = s.token; st.user = s.user; try { await masukApp(); return; } catch (e) {} }
+  if (DEMO) {
+    const s = bacaSesi();
+    if (s && s.token) { st.token = s.token; st.user = s.user; try { await masukApp(); return; } catch (e) {} }
+  } else {
+    try { const u = await (await FB).dosenLogin(true); if (u) { st.user = u; st.token = 'google'; await masukApp(); return; } }
+    catch (e) { $('lErr').textContent = e.message; }
+  }
   $('vLogin').classList.remove('hidden');
 })();
 </script>
