@@ -38,13 +38,13 @@ const ditolak = e => e && (e.code === 'permission-denied' || /permission/i.test(
 const ms = t => (t && t.toMillis) ? t.toMillis() : (Number(t) || 0);
 
 /** Kirim ke Apps Script (dengan token login Firebase). */
-export async function gas(action, data, tries = 1, olehDosen = false) {
+export async function gas(action, data, tries = 1, olehDosen = false, batasMs = 20000) {
   let last;
   const au = olehDosen ? auth : authM;
   for (let i = 0; i < tries; i++) {
     try {
       const idToken = au.currentUser ? await au.currentUser.getIdToken() : '';
-      const ctl = new AbortController(), batas = setTimeout(() => ctl.abort(), 20000);   // jangan menunggu selamanya
+      const ctl = new AbortController(), batas = setTimeout(() => ctl.abort(), batasMs);   // jangan menunggu selamanya
       let j;
       try {
         const r = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, idToken }, data)), signal: ctl.signal });
@@ -312,11 +312,12 @@ async function hitung(k, status) {
 }
 
 /** Nilai satu sesi (sama dengan perhitungan di Apps Script). */
-export function hitungNilai(soal, kunciDoc, jawaban, urutan) {
-  const kunci = (kunciDoc && kunciDoc.kunci) || {}, bobot = (kunciDoc && kunciDoc.bobot) || {};
+/** Nilai satu mahasiswa. PG dinilai otomatis; esai memakai nilai dari dosen (nilaiEsai). Hanya soal yang diterima mahasiswa yang dihitung. */
+export function hitungNilai(soal, kunciDoc, jawaban, urutan, nilaiEsai) {
+  const kunci = (kunciDoc && kunciDoc.kunci) || {}, bobot = (kunciDoc && kunciDoc.bobot) || {}, ne = nilaiEsai || {};
   const dapat = {}; (urutan || []).forEach(x => { dapat[String(x.id)] = 1; });
   const semua = !(urutan && urutan.length);
-  let skor = 0, maks = 0;
+  let skor = 0, maks = 0, esai = 0, maksEsai = 0, belum = 0;
   const kolom = soal.map(q => {
     if (!semua && !dapat[q.id]) return '';
     const j = (jawaban || {})[q.id];
@@ -327,9 +328,17 @@ export function hitungNilai(soal, kunciDoc, jawaban, urutan) {
       if (benar) skor += b;
       return j + (benar ? ' ✓' : ' ✗');
     }
+    const be = Number(bobot[q.id]) || 0;
+    if (be > 0) {
+      maksEsai += be;
+      const n = ne[q.id];
+      if (n === undefined || n === null || n === '') { if (j) belum++; } else esai += Math.min(be, Math.max(0, Number(n) || 0));
+    }
     return j ? String(j) : '-';
   });
-  return { skor, maks, nilai: maks ? Math.round(skor / maks * 10000) / 100 : 0, kolom };
+  const tot = maks + maksEsai;
+  return { skor, maks, nilai: maks ? Math.round(skor / maks * 10000) / 100 : 0, esai, maksEsai, belumDinilai: belum,
+    nilaiAkhir: tot ? Math.round((skor + esai) / tot * 10000) / 100 : 0, kolom };
 }
 
 /* --- Pantau langsung: satu pendengar Firestore per ujian (hemat kuota baca) --- */
@@ -377,10 +386,11 @@ const DA = {
     const [u, pes, so, ku] = await Promise.all([getDoc(uRef(k)), semuaDok('ujian', k, 'peserta'),
       getDoc(doc(db, 'ujian', k, 'paket', 'soal')), getDoc(doc(db, 'ujian', k, 'paket', 'kunci'))]);
     if (!u.exists()) throw errS('Ujian tidak ditemukan.');
-    const kunci = (ku.data() || {}).kunci || {}, bobot = (ku.data() || {}).bobot || {};
+    const kunci = (ku.data() || {}).kunci || {}, bobot = (ku.data() || {}).bobot || {}, rubrik = (ku.data() || {}).rubrik || {};
     const soal = ((so.data() || {}).soal || []).map(q => {
       const o = {}; (q.opsi || []).forEach(x => { o[x.k] = x.t; });
-      return { tipe: q.tipe, teks: q.teks, opsi: o, kunci: kunci[q.id] || '', bobot: q.tipe === 'PG' ? (bobot[q.id] || 1) : 0, waktu: q.waktu || '', gambar: q.gambar || '' };
+      return { tipe: q.tipe, teks: q.teks, opsi: o, kunci: kunci[q.id] || '', bobot: q.tipe === 'PG' ? (bobot[q.id] || 1) : (bobot[q.id] ?? 0),
+        rubrik: rubrik[q.id] || '', waktu: q.waktu || '', gambar: q.gambar || '' };
     });
     const peserta = pes.map(d => ({ nim: d.id, nama: d.data().nama || d.id })).sort((a, b) => a.nim.localeCompare(b.nim));
     return { ujian: uPublic(k, u.data()), peserta, soal };
@@ -439,7 +449,7 @@ const DA = {
   },
 
   async a_soal(p) {
-    const k = p.kode, pub = [], kunci = {}, bobot = {}, daftar = [];
+    const k = p.kode, pub = [], kunci = {}, bobot = {}, rubrik = {}, daftar = [];
     (p.soal || []).forEach((q, i) => {
       const tipe = q.tipe === 'ESAI' ? 'ESAI' : 'PG', teks = String(q.teks || '').trim(), id = String(i + 1);
       if (!teks) throw errS('Soal nomor ' + (i + 1) + ' belum ada pertanyaannya.');
@@ -450,13 +460,16 @@ const DA = {
         if (opsi.length < 2) throw errS('Soal nomor ' + (i + 1) + ' perlu minimal 2 pilihan jawaban.');
         if (!opsi.some(x => x.k === kc)) throw errS('Kunci jawaban soal nomor ' + (i + 1) + ' belum dipilih atau pilihannya kosong.');
         kunci[id] = kc; bobot[id] = Number(q.bobot) || 1;
+      } else {
+        bobot[id] = Math.max(0, Number(q.bobot) || 0);
+        if (String(q.rubrik || '').trim()) rubrik[id] = String(q.rubrik).trim().slice(0, 4000);
       }
       pub.push({ id, no: i + 1, tipe, teks, opsi, waktu: Number(q.waktu) || 0, gambar: String(q.gambar || '').trim() });
       daftar.push({ id, o: opsi.map(x => x.k) });
     });
     const b = writeBatch(db);
     b.set(doc(db, 'ujian', k, 'paket', 'soal'), { soal: pub });
-    b.set(doc(db, 'ujian', k, 'paket', 'kunci'), { kunci, bobot });
+    b.set(doc(db, 'ujian', k, 'paket', 'kunci'), { kunci, bobot, rubrik });
     b.update(uRef(k), { daftar, nSoal: pub.length });
     await b.commit();
     return { jumlah: pub.length };
@@ -482,6 +495,34 @@ const DA = {
     await updateDoc(uRef(k), { ['kontrol.tambah.' + nim]: deleteField(), ['kontrol.henti.' + nim]: deleteField() }).catch(() => {});
     return {};
   },
+
+  /* ---------- Penilaian esai ---------- */
+  async a_esai(p) {
+    const k = p.kode;
+    const [so, ku, ss] = await Promise.all([getDoc(doc(db, 'ujian', k, 'paket', 'soal')), getDoc(doc(db, 'ujian', k, 'paket', 'kunci')),
+      (D.live && D.live.kode === k && D.live.siap & 1) ? Promise.resolve(null) : getDocs(collection(db, 'ujian', k, 'sesi'))]);
+    const kd = ku.data() || {}, bobot = kd.bobot || {}, rubrik = kd.rubrik || {};
+    const soal = ((so.data() || {}).soal || []).filter(q => q.tipe === 'ESAI')
+      .map(q => ({ id: q.id, no: q.no, teks: q.teks, bobot: Number(bobot[q.id]) || 0, rubrik: rubrik[q.id] || '' }));
+    const daftar = ss ? ss.docs.map(d => d.data()) : [...D.live.sesi.values()];
+    const sesi = daftar.sort((a, b) => String(a.nim).localeCompare(String(b.nim))).map(s => ({ nim: s.nim, nama: s.nama, status: s.status,
+      dapat: (s.urutan || []).map(x => String(x.id)), jawaban: s.jawaban || {}, nilaiEsai: s.nilaiEsai || {}, usulanAI: s.usulanAI || {} }));
+    return { soal, sesi };
+  },
+  async a_simpanEsai(p) {
+    const k = p.kode, qid = String(p.qid), nilai = p.nilai || {};
+    const nims = Object.keys(nilai);
+    for (let i = 0; i < nims.length; i += 400) {
+      const b = writeBatch(db);
+      nims.slice(i, i + 400).forEach(nim => {
+        const v = nilai[nim];
+        b.update(doc(db, 'ujian', k, 'sesi', nim), new F.FieldPath('nilaiEsai', qid), (v === null || v === '') ? deleteField() : Number(v));
+      });
+      await b.commit();
+    }
+    return { jumlah: nims.length };
+  },
+  async a_nilaiAI(p) { return await gas('nilaiAI', { kode: p.kode, qid: String(p.qid), nims: p.nims || [] }, 1, true, 150000); },
 
   /* ---------- Kendali pengawas saat ujian berlangsung ---------- */
   async a_tambahWaktu(p) {
@@ -516,13 +557,13 @@ const DA = {
     const soal = (so.data() || {}).soal || [], kunci = ku.data() || {};
     const daftar = ss ? ss.docs.map(d => d.data()) : [...D.live.sesi.values()];
     const header = ['Waktu Kirim', 'NIM', 'Nama', 'Perangkat', 'Mulai', 'Selesai', 'Durasi (menit)', 'Cara Selesai',
-      'Jumlah Pelanggaran', 'Skor PG', 'Maks PG', 'Nilai PG (0-100)', 'Nilai Esai (isi manual)', 'Folder Foto']
+      'Jumlah Pelanggaran', 'Skor PG', 'Maks PG', 'Nilai PG (0-100)', 'Skor Esai', 'Maks Esai', 'Nilai Akhir (0-100)', 'Esai belum dinilai']
       .concat(soal.map(q => 'S' + q.no + (q.tipe === 'PG' ? ' (kunci ' + ((kunci.kunci || {})[q.id] || '') + ')' : ' (Esai)')));
     const t = v => v ? new Date(v).toLocaleString('id-ID') : '';
     const rows = daftar.filter(s => s.status === 'SELESAI').sort((a, b) => String(a.nim).localeCompare(String(b.nim))).map(s => {
-      const r = hitungNilai(soal, kunci, s.jawaban, s.urutan), m = ms(s.mulai), sl = ms(s.selesai);
+      const r = hitungNilai(soal, kunci, s.jawaban, s.urutan, s.nilaiEsai), m = ms(s.mulai), sl = ms(s.selesai);
       return [t(sl), s.nim, s.nama, s.perangkat || '', t(m), t(sl), (m && sl) ? Math.round((sl - m) / 6000) / 10 : '',
-        s.alasan || 'Dikumpulkan', s.pelanggaran || 0, r.skor, r.maks, r.nilai, '', ''].concat(r.kolom);
+        s.alasan || 'Dikumpulkan', s.pelanggaran || 0, r.skor, r.maks, r.nilai, r.esai, r.maksEsai, r.nilaiAkhir, r.belumDinilai].concat(r.kolom);
     });
     return { header, rows, url: '' };
   },

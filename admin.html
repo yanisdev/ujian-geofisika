@@ -210,6 +210,7 @@ td input{padding:6px 9px}
       <a data-t="peserta">Peserta <span class="n" id="nPes">0</span></a>
       <a data-t="soal">Soal <span class="n" id="nSoal">0</span></a>
       <a data-t="pantau">Pantau</a>
+      <a data-t="esai">Nilai esai</a>
       <a data-t="hasil">Hasil</a>
     </nav>
 
@@ -301,6 +302,17 @@ td input{padding:6px 9px}
       </div>
     </section>
 
+    <!-- Nilai esai -->
+    <section id="tEsai" class="hidden">
+      <div class="toolbar"><b>Soal</b><select id="eSoal" onchange="tampilEsai()" style="max-width:420px"></select><div class="sp"></div>
+        <label class="sw"><input type="checkbox" id="eBelum" onchange="tampilEsai()"><i></i>Hanya yang belum dinilai</label>
+        <button class="sek kecil" onclick="muatEsai()">Segarkan</button>
+        <button class="sek kecil" id="btnAI" onclick="nilaiDenganAI()">✦ Usulan nilai AI</button>
+        <button class="kecil" id="btnSimpanEsai" onclick="simpanEsai()">Simpan nilai</button></div>
+      <div class="card" id="eInfo" style="margin-bottom:10px"></div>
+      <div id="eList"></div>
+    </section>
+
     <!-- Hasil -->
     <section id="tHasil" class="hidden">
       <div class="ringkas" id="hRingkas" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
@@ -352,7 +364,7 @@ td input{padding:6px 9px}
    ===================================================================== */
 // SIGAP Exam v7: data di Firebase (sigap-fb.js); dosen login dengan akun Google.
 const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search);
-const FB = DEMO ? null : import('./sigap-fb.js?v=10');
+const FB = DEMO ? null : import('./sigap-fb.js?v=11');
 let FBm = null; if (FB) FB.then(m => { FBm = m; }).catch(() => {});   // modul siap lebih awal: jendela login Google dibuka langsung saat klik
 
 const $ = id => document.getElementById(id);
@@ -460,7 +472,7 @@ function tampilDetail() {
   $('dMk').textContent = u.mk || 'Ujian baru'; $('dJudul').textContent = u.judul || 'Isi identitas ujian lalu simpan';
   $('dAksi').classList.toggle('hidden', st.baru);
   $('dToken').textContent = 'Token: ' + u.kode; $('dAktif').checked = u.aktif; $('dAktifTeks').textContent = u.aktif ? 'Dibuka' : 'Ditutup';
-  ['peserta','soal','pantau','hasil'].forEach(t => document.querySelector(`.tabs a[data-t=${t}]`).classList.toggle('hidden', st.baru));
+  ['peserta','soal','pantau','esai','hasil'].forEach(t => document.querySelector(`.tabs a[data-t=${t}]`).classList.toggle('hidden', st.baru));
   isiFormAtur(); renderPeserta(); renderSoal();
   ['belumAtur','belumPes','belumSoal'].forEach(id => $(id).classList.add('hidden'));
   gantiTab('atur'); window.scrollTo(0, 0);
@@ -469,9 +481,10 @@ document.querySelectorAll('.tabs a').forEach(a => a.onclick = () => gantiTab(a.d
 function gantiTab(t) {
   st.tab = t; clearInterval(st.timer);
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('aktif', a.dataset.t === t));
-  ['atur','peserta','soal','pantau','hasil'].forEach(x => $('t' + x[0].toUpperCase() + x.slice(1)).classList.toggle('hidden', x !== t));
+  ['atur','peserta','soal','pantau','esai','hasil'].forEach(x => $('t' + x[0].toUpperCase() + x.slice(1)).classList.toggle('hidden', x !== t));
   if (t === 'pantau') { pantauLog = null; muatPantau(); st.timer = setInterval(() => { if ($('autoRef').checked) muatPantau(true); }, 4000); }
   if (t === 'hasil') muatHasil();
+  if (t === 'esai') muatEsai();
 }
 async function ubahAktif(v) {
   try { await api('a_aktif', { kode: st.cur.kode, aktif: v }); st.cur.aktif = v; $('dAktifTeks').textContent = v ? 'Dibuka' : 'Ditutup'; toast(v ? 'Ujian dibuka untuk mahasiswa' : 'Ujian ditutup'); }
@@ -578,8 +591,9 @@ function renderSoal() {
           <span class="huruf" title="Jadikan kunci jawaban" onclick="ubahSoal(${i},'kunci','${k}');renderSoal()">${k}</span>
           <input placeholder="Pilihan ${k}${k === 'E' ? ' (opsional)' : ''}" value="${esc((q.opsi || {})[k] || '')}" oninput="ubahOpsi(${i},'${k}',this.value)">
         </div>`).join('') + `<div class="muted" style="margin-top:6px">${q.kunci ? 'Kunci: <b style="color:var(--ok)">' + q.kunci + '</b>' : '<span style="color:var(--warn)">Klik huruf untuk memilih kunci jawaban</span>'}</div>` : ''}
+      ${q.tipe === 'ESAI' ? `<label class="f" style="margin-top:8px">Kunci / rubrik penilaian <span class="muted" style="font-weight:400">(tidak terlihat mahasiswa; dipakai dosen & usulan AI)</span></label><textarea rows="2" placeholder="Mis. Poin utama: (1) densitas batuan sedimen lebih kecil … (2) … Skor penuh bila menyebut keduanya." oninput="ubahSoal(${i},'rubrik',this.value)">${esc(q.rubrik || '')}</textarea>` : ''}
       <div class="soalMeta">
-        <div><label>Bobot</label><input type="number" min="0" value="${q.bobot ?? (q.tipe === 'PG' ? 1 : 0)}" oninput="ubahSoal(${i},'bobot',this.value)"></div>
+        <div><label>Bobot${q.tipe === 'ESAI' ? ' (skor maks)' : ''}</label><input type="number" min="0" value="${q.bobot ?? (q.tipe === 'PG' ? 1 : 10)}" oninput="ubahSoal(${i},'bobot',this.value)"></div>
         <div><label>Waktu khusus (detik)</label><input type="number" min="0" placeholder="ikut umum" value="${q.waktu || ''}" oninput="ubahSoal(${i},'waktu',this.value)"></div>
         <div><label>Gambar (URL, opsional)</label><input placeholder="https://…" value="${esc(q.gambar || '')}" oninput="ubahSoal(${i},'gambar',this.value)"></div>
       </div>
@@ -588,7 +602,7 @@ function renderSoal() {
 function tandaiSoal() { $('belumSoal').classList.remove('hidden'); }
 function ubahSoal(i, k, v) { st.soal[i][k] = v; tandaiSoal(); }
 function ubahOpsi(i, k, v) { st.soal[i].opsi = st.soal[i].opsi || {}; st.soal[i].opsi[k] = v; tandaiSoal(); }
-function tambahSoal(tipe) { st.soal.push({ tipe, teks:'', opsi:{}, kunci:'', bobot: tipe === 'PG' ? 1 : 0, waktu:'', gambar:'' }); renderSoal(); tandaiSoal(); setTimeout(() => { const t = document.querySelectorAll('#sList textarea'); t[t.length - 1].focus(); }, 50); }
+function tambahSoal(tipe) { st.soal.push({ tipe, teks:'', opsi:{}, kunci:'', bobot: tipe === 'PG' ? 1 : 10, rubrik:'', waktu:'', gambar:'' }); renderSoal(); tandaiSoal(); setTimeout(() => { const t = document.querySelectorAll('#sList textarea'); t[t.length - 1].focus(); }, 50); }
 function geserSoal(i, d) { const j = i + d; [st.soal[i], st.soal[j]] = [st.soal[j], st.soal[i]]; renderSoal(); tandaiSoal(); }
 function duplikatSoal(i) { st.soal.splice(i + 1, 0, JSON.parse(JSON.stringify(st.soal[i]))); renderSoal(); tandaiSoal(); }
 function hapusSoal(i) { konfirmasi('Hapus soal ' + (i + 1) + '?', 'Soal ini akan dihapus dari daftar (belum tersimpan sampai Anda klik Simpan soal).', () => { st.soal.splice(i, 1); renderSoal(); tandaiSoal(); }); }
@@ -601,7 +615,7 @@ function imporSoal() {
     if (!c[0] || /^pertanyaan$/i.test(c[0])) return;
     const opsi = {}; HURUF.forEach((k, j) => { if (c[1 + j]) opsi[k] = c[1 + j]; });
     const pg = Object.keys(opsi).length >= 2;
-    baru.push({ tipe: pg ? 'PG' : 'ESAI', teks: c[0], opsi: pg ? opsi : {}, kunci: pg ? (c[6] || '').toUpperCase() : '', bobot: Number(c[7]) || (pg ? 1 : 0), waktu:'', gambar:'' });
+    baru.push({ tipe: pg ? 'PG' : 'ESAI', teks: c[0], opsi: pg ? opsi : {}, kunci: pg ? (c[6] || '').toUpperCase() : '', bobot: Number(c[7]) || (pg ? 1 : 10), waktu:'', gambar:'' });
     n++;
   });
   if (!n) { toast('Tidak ada soal yang terbaca. Salin dari Excel mulai baris judul.', 1); return; }
@@ -684,18 +698,91 @@ function resetMhs(nim, nama) {
   });
 }
 
+/* --- Nilai esai --- */
+let esaiData = null;
+const esaiNilai = {};   // { qid: { nim: nilai } } yang diubah dosen tapi belum disimpan
+async function muatEsai() {
+  try {
+    esaiData = await api('a_esai', { kode: st.cur.kode });
+    const sel = $('eSoal'), lama = sel.value;
+    if (!esaiData.soal.length) { sel.innerHTML = ''; $('eInfo').innerHTML = 'Ujian ini tidak punya soal esai.'; $('eList').innerHTML = ''; return; }
+    sel.innerHTML = esaiData.soal.map(q => `<option value="${esc(q.id)}">Soal ${q.no} — ${esc(q.teks.slice(0, 60))}${q.teks.length > 60 ? '…' : ''}</option>`).join('');
+    if (esaiData.soal.some(q => q.id === lama)) sel.value = lama;
+    tampilEsai();
+  } catch (e) { toast(e.message, 1); }
+}
+function esaiCur() { return esaiData && esaiData.soal.find(q => q.id === $('eSoal').value); }
+function nilaiTampil(s, qid) { const u = (esaiNilai[qid] || {})[s.nim]; return u !== undefined ? u : (s.nilaiEsai[qid] ?? ''); }
+function tampilEsai() {
+  const q = esaiCur(); if (!q) return;
+  const peserta = esaiData.sesi.filter(s => s.status === 'SELESAI' && (!s.dapat.length || s.dapat.includes(q.id)));
+  const dinilai = peserta.filter(s => s.nilaiEsai[q.id] !== undefined).length;
+  $('eInfo').innerHTML = `<b>Soal ${q.no}</b> · skor maks <b>${q.bobot}</b> · ${dinilai}/${peserta.length} sudah dinilai<div style="margin-top:6px;white-space:pre-wrap">${esc(q.teks)}</div>` +
+    (q.rubrik ? `<div class="muted" style="margin-top:8px;white-space:pre-wrap"><b>Rubrik:</b> ${esc(q.rubrik)}</div>` : `<div class="muted" style="margin-top:8px">Belum ada rubrik. Isi di tab Soal agar usulan AI lebih tepat.</div>`) +
+    (q.bobot <= 0 ? `<div style="color:var(--warn);margin-top:8px">Bobot soal ini 0, jadi tidak dihitung ke nilai. Ubah bobotnya di tab Soal.</div>` : '');
+  const tampil = $('eBelum').checked ? peserta.filter(s => nilaiTampil(s, q.id) === '') : peserta;
+  $('eList').innerHTML = tampil.length ? tampil.map(s => {
+    const j = s.jawaban[q.id], ai = s.usulanAI[q.id], v = nilaiTampil(s, q.id), ubah = (esaiNilai[q.id] || {})[s.nim] !== undefined;
+    return `<div class="card" style="margin-bottom:8px;padding:12px 14px">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>${esc(s.nama)}</b><span class="muted">${esc(s.nim)}</span><div class="sp" style="flex:1"></div>
+        ${ai ? `<span class="pill" title="${esc(ai.alasan)}">AI: ${ai.n}/${q.bobot}</span><button class="sek kecil" onclick="pakaiAI('${esc(s.nim)}')">Pakai</button>` : ''}
+        <input type="number" min="0" max="${q.bobot}" step="0.5" value="${esc(v)}" placeholder="–" style="width:76px;${ubah ? 'border-color:var(--warn)' : ''}" oninput="ubahEsai('${esc(s.nim)}',this.value)"><span class="muted">/ ${q.bobot}</span></div>
+      <div style="margin-top:8px;white-space:pre-wrap;line-height:1.5">${j ? esc(j) : '<span class="muted">(tidak dijawab)</span>'}</div>
+      ${ai ? `<div class="muted" style="margin-top:6px;font-size:13px">✦ ${esc(ai.alasan)}</div>` : ''}</div>`;
+  }).join('') : `<div class="card kosong">${peserta.length ? 'Semua jawaban sudah dinilai.' : 'Belum ada mahasiswa yang mengumpulkan.'}</div>`;
+  const nUbah = Object.keys(esaiNilai[q.id] || {}).length;
+  $('btnSimpanEsai').textContent = nUbah ? 'Simpan nilai (' + nUbah + ')' : 'Simpan nilai';
+}
+function ubahEsai(nim, v) {
+  const q = esaiCur(); const n = v === '' ? '' : Math.max(0, Math.min(q.bobot, Number(v)));
+  (esaiNilai[q.id] = esaiNilai[q.id] || {})[nim] = n;
+  const nUbah = Object.keys(esaiNilai[q.id]).length; $('btnSimpanEsai').textContent = 'Simpan nilai (' + nUbah + ')';
+}
+function pakaiAI(nim) { const q = esaiCur(), s = esaiData.sesi.find(x => x.nim === nim); ubahEsai(nim, s.usulanAI[q.id].n); tampilEsai(); }
+async function simpanEsai() {
+  const q = esaiCur(); if (!q) return;
+  const ubah = esaiNilai[q.id] || {}; if (!Object.keys(ubah).length) return toast('Belum ada nilai yang diubah', 1);
+  const b = $('btnSimpanEsai'); b.disabled = true;
+  try {
+    await api('a_simpanEsai', { kode: st.cur.kode, qid: q.id, nilai: ubah });
+    esaiData.sesi.forEach(s => { if (ubah[s.nim] !== undefined) { if (ubah[s.nim] === '') delete s.nilaiEsai[q.id]; else s.nilaiEsai[q.id] = ubah[s.nim]; } });
+    delete esaiNilai[q.id]; toast('Nilai esai disimpan'); tampilEsai();
+  } catch (e) { toast(e.message, 1); }
+  b.disabled = false;
+}
+async function nilaiDenganAI() {
+  const q = esaiCur(); if (!q) return;
+  if (q.bobot <= 0) return toast('Isi bobot soal ini dulu di tab Soal', 1);
+  const target = esaiData.sesi.filter(s => s.status === 'SELESAI' && (!s.dapat.length || s.dapat.includes(q.id)) && s.jawaban[q.id] && !s.usulanAI[q.id] && nilaiTampil(s, q.id) === '');
+  if (!target.length) return toast('Tidak ada jawaban baru untuk dinilai AI');
+  const b = $('btnAI'); b.disabled = true;
+  let n = 0;
+  try {
+    for (let i = 0; i < target.length; i += 15) {
+      b.textContent = `✦ AI menilai ${Math.min(i + 15, target.length)}/${target.length}…`;
+      const r = await api('a_nilaiAI', { kode: st.cur.kode, qid: q.id, nims: target.slice(i, i + 15).map(s => s.nim) });
+      (r.hasil || []).forEach(h => { const s = esaiData.sesi.find(x => x.nim === h.nim); if (s) { s.usulanAI[q.id] = { n: h.n, alasan: h.alasan }; (esaiNilai[q.id] = esaiNilai[q.id] || {})[h.nim] = h.n; n++; } });
+      tampilEsai();
+    }
+    toast(n + ' usulan nilai AI siap. Periksa, ubah bila perlu, lalu klik Simpan nilai.');
+  } catch (e) { toast(e.message, 1); tampilEsai(); }
+  b.disabled = false; b.textContent = '✦ Usulan nilai AI';
+}
+
 /* --- Hasil --- */
 let hasilData = null;
 async function muatHasil() {
   try {
     const r = await api('a_hasil', { kode: st.cur.kode }); hasilData = r;
     if (!r.rows.length) { $('hRingkas').innerHTML = ''; $('hTabel').innerHTML = '<tr><td class="kosong">Belum ada mahasiswa yang mengumpulkan.</td></tr>'; return; }
-    const iN = r.header.indexOf('Nilai PG (0-100)');
+    const iP = r.header.indexOf('Nilai PG (0-100)'), iE = r.header.indexOf('Skor Esai'), iME = r.header.indexOf('Maks Esai'), iA = r.header.indexOf('Nilai Akhir (0-100)'), iB = r.header.indexOf('Esai belum dinilai');
+    const adaEsai = r.rows.some(x => Number(x[iME]) > 0), iN = adaEsai ? iA : iP;
     const nilai = r.rows.map(x => parseFloat(String(x[iN]).replace(',', '.'))).filter(n => !isNaN(n));
     const rata = nilai.length ? (nilai.reduce((a, b) => a + b, 0) / nilai.length).toFixed(1) : '–';
-    $('hRingkas').innerHTML = [['Mengumpulkan', r.rows.length], ['Rata-rata nilai PG', rata], ['Tertinggi', nilai.length ? Math.max(...nilai) : '–'], ['Terendah', nilai.length ? Math.min(...nilai) : '–']]
+    const belum = adaEsai ? r.rows.filter(x => Number(x[iB]) > 0).length : 0;
+    $('hRingkas').innerHTML = [['Mengumpulkan', r.rows.length], [adaEsai ? 'Rata-rata nilai akhir' + (belum ? ' (' + belum + ' esai belum dinilai)' : '') : 'Rata-rata nilai PG', rata], ['Tertinggi', nilai.length ? Math.max(...nilai) : '–'], ['Terendah', nilai.length ? Math.min(...nilai) : '–']]
       .map(([a, b]) => `<div class="card"><b>${b}</b><span>${a}</span></div>`).join('');
-    const tampil = [1, 2, 7, 8, 9, 10, iN, 6];
+    const tampil = adaEsai ? [1, 2, 7, 8, 9, 10, iE, iME, iA, 6] : [1, 2, 7, 8, 9, 10, iP, 6];
     $('hTabel').innerHTML = `<thead><tr>${tampil.map(i => `<th>${esc(r.header[i])}</th>`).join('')}<th></th></tr></thead><tbody>` +
       r.rows.map((x, k) => `<tr>${tampil.map(i => `<td>${esc(x[i])}</td>`).join('')}<td style="text-align:right"><button class="sek kecil" style="color:var(--bad)" onclick="hapusHasil(${k})" aria-label="Hapus hasil ${esc(x[1])}">Hapus</button></td></tr>`).join('') + '</tbody>';
   } catch (e) { toast(e.message, 1); }
@@ -803,6 +890,9 @@ async function demoApi(b) {
       return { ok:true, header, url:'https://docs.google.com/spreadsheets/', rows: p.slice(2, 5).filter(x => !hh.includes(x.nim) && !hh.includes('*')).map((x, i) => ['10/12/2026 10:4' + i, x.nim, x.nama, 'laptop', '', '', String(38 + i * 7), i === 1 ? 'Otomatis: batas pelanggaran tercapai' : 'Dikumpulkan sendiri', String(i), String(2 - (i % 2)), '2', String(100 - (i % 2) * 50), '', '']) }; }
     case 'a_reset': return { ok:true };
     case 'a_tambahWaktu': case 'a_pesan': return { ok:true };
+    case 'a_esai': return { ok:true, soal: (demo.soal[b.kode] || []).map((q, i) => ({ id: String(i + 1), no: i + 1, teks: q.teks, tipe: q.tipe, bobot: q.tipe === 'ESAI' ? 10 : 1, rubrik: '' })).filter(q => q.tipe === 'ESAI'), sesi: [] };
+    case 'a_simpanEsai': return { ok:true };
+    case 'a_nilaiAI': return { ok:false, error:'Usulan AI tidak tersedia di mode pratinjau.' };
     case 'a_henti': return { ok:true, sendiri:true };
     case 'a_hapusHasil': { demo.hasilHapus = demo.hasilHapus || {}; const hh = demo.hasilHapus[b.kode] = demo.hasilHapus[b.kode] || []; hh.push(b.semua ? '*' : b.nim); return { ok:true, hasil: b.semua ? 3 : 1, sesi: 1 }; }
     case 'a_hapus': demo.ujian = demo.ujian.filter(u => u.kode !== b.kode); return { ok:true };
