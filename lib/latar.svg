@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <g fill="none" stroke="#1d6fe0" stroke-width="1.4" stroke-opacity=".10">
+    <ellipse cx="1380" cy="820" rx="70" ry="48"/>
+    <ellipse cx="1380" cy="820" rx="140" ry="98" transform="rotate(-8 1380 820)"/>
+    <ellipse cx="1390" cy="822" rx="220" ry="154" transform="rotate(-12 1380 820)"/>
+    <ellipse cx="1400" cy="826" rx="310" ry="218" transform="rotate(-15 1380 820)"/>
+    <ellipse cx="1410" cy="830" rx="410" ry="290" transform="rotate(-18 1380 820)"/>
+    <ellipse cx="170" cy="150" rx="60" ry="40"/>
+    <ellipse cx="170" cy="150" rx="125" ry="84" transform="rotate(10 170 150)"/>
+    <ellipse cx="165" cy="155" rx="200" ry="138" transform="rotate(14 170 150)"/>
+  </g>
+  <path d="M40 930 C 90 930 100 930 120 930 S 140 900 150 930 S 165 965 175 930 S 190 880 205 930 S 222 985 238 930 S 255 905 268 930 S 285 950 300 930 L 520 930" fill="none" stroke="#1d6fe0" stroke-opacity=".16" stroke-width="1.6"/>
+  <g fill="#1d6fe0" fill-opacity=".14" font-family="Georgia, 'Times New Roman', serif" font-style="italic">
+    <text x="1180" y="120" font-size="30">g = GM / r²</text>
+    <text x="70" y="560" font-size="26">Δg<tspan font-size="16" dy="6">B</tspan><tspan dy="-6"> = 2πGρh</tspan></text>
+    <text x="1250" y="430" font-size="28">∇²U = 0</text>
+    <text x="620" y="960" font-size="24">ρ = 2,67 g/cm³</text>
+    <text x="900" y="70" font-size="22">∂T/∂z</text>
+  </g>
+  <g fill="#1d6fe0" fill-opacity=".12">
+    <circle cx="560" cy="860" r="3.5"/><circle cx="600" cy="842" r="3.5"/><circle cx="640" cy="850" r="3.5"/><circle cx="680" cy="826" r="3.5"/><circle cx="720" cy="834" r="3.5"/><circle cx="760" cy="812" r="3.5"/>
+  </g>
+  <g fill="none" stroke="#1d6fe0" stroke-opacity=".13" stroke-width="1.6" stroke-linejoin="round" transform="translate(1440 210)">
+    <path d="M0 22 L40 6 L80 22 L40 38 Z"/><path d="M16 29 v16 c8 7 40 7 48 0 v-16"/><path d="M80 22 v18"/>
+  </g>
+</svg>
