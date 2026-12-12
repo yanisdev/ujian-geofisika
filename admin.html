@@ -284,6 +284,7 @@ td input{padding:6px 9px}
         <div class="seksi">Impor soal dari Word atau Excel</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button onclick="$('fImpor').click()">Pilih file (.docx / .xlsx / .csv)</button><input type="file" id="fImpor" accept=".docx,.xlsx,.xls,.csv" class="hidden" onchange="imporFile(this.files[0]);this.value=''">
+          <a href="contoh/Contoh-soal-SIGAP.docx" download="Contoh soal SIGAP.docx"><button class="sek kecil">Unduh contoh Word</button></a>
           <button class="sek kecil" onclick="unduhTemplate()">Unduh template Excel</button>
           <button class="sek kecil" onclick="$('fmtWord').classList.toggle('hidden')">Format file Word</button>
         </div>
