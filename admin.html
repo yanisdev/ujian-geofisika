@@ -72,6 +72,24 @@ label.f{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 /* daftar */
 .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
 .uCard{display:flex;flex-direction:column;gap:12px;padding:18px}
+/* ---- Desain baru (uji di mode demo / ?desain) ---- */
+body.baru{background-color:#eef3fa;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='700' viewBox='0 0 900 700'%3E%3Cg fill='none' stroke='%231d6fe0' stroke-opacity='.07' stroke-width='1.4'%3E%3Cellipse cx='760' cy='560' rx='60' ry='42'/%3E%3Cellipse cx='760' cy='560' rx='120' ry='86' transform='rotate(-8 760 560)'/%3E%3Cellipse cx='770' cy='560' rx='190' ry='136' transform='rotate(-12 760 560)'/%3E%3Cellipse cx='780' cy='565' rx='270' ry='196' transform='rotate(-15 760 560)'/%3E%3Cellipse cx='790' cy='570' rx='360' ry='262' transform='rotate(-18 760 560)'/%3E%3Cellipse cx='120' cy='90' rx='50' ry='34'/%3E%3Cellipse cx='120' cy='90' rx='105' ry='72' transform='rotate(10 120 90)'/%3E%3Cellipse cx='115' cy='95' rx='170' ry='118' transform='rotate(14 120 90)'/%3E%3C/g%3E%3Cg fill='%231d6fe0' fill-opacity='.10'%3E%3Ccircle cx='300' cy='610' r='3'/%3E%3Ccircle cx='340' cy='590' r='3'/%3E%3Ccircle cx='380' cy='600' r='3'/%3E%3Ccircle cx='420' cy='575' r='3'/%3E%3Ccircle cx='460' cy='585' r='3'/%3E%3Ccircle cx='500' cy='560' r='3'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(180deg,#e4edf9 0,#eef3fa 360px);background-attachment:fixed;background-repeat:no-repeat;background-size:100% 100%,auto}
+body.baru .uCard{padding:0;overflow:hidden;gap:0;transition:transform .15s,box-shadow .15s}
+body.baru .uCard:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(22,91,189,.12)}
+.sapa{background:linear-gradient(120deg,#165bbd,#1d6fe0 55%,#3b8af0);color:#fff;border-radius:16px;padding:20px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px;position:relative;overflow:hidden}
+.sapa::after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;border:28px solid rgba(255,255,255,.07)}
+.sapa .tgl{font-size:12.5px;opacity:.8}.sapa h1{font-size:22px;font-weight:800;margin:2px 0}.sapa .ket{font-size:13px;opacity:.85}
+.sapa button{background:#fff;color:var(--biru-tua);border-color:#fff;position:relative;z-index:1}.sapa button:hover:not(:disabled){background:#eaf2ff}
+.ringkas4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.ringkas4 .card{padding:12px 14px}.ringkas4 span{font-size:12px;color:var(--muted);font-weight:600}.ringkas4 b{display:block;font-size:22px;font-weight:800;margin-top:2px}
+.saring{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.saring input{flex:1;min-width:180px;max-width:340px}
+.chip{padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:600;background:#fff;border:1px solid var(--line);color:var(--ink);cursor:pointer}.chip.aktif{background:var(--biru);border-color:var(--biru);color:#fff}
+.uStrip{height:4px}.uIsi{padding:16px 18px;display:flex;flex-direction:column;gap:11px}
+.uAv{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;font-size:12px;background:var(--biru-50);color:var(--muted);font-weight:600}
+.prog{height:7px;border-radius:4px;background:#edf1f7;display:flex;overflow:hidden}.prog i{display:block;height:7px}
+.uAksi{display:flex;gap:6px;align-items:center;border-top:1px solid var(--line);padding-top:11px}
+@media(max-width:760px){.ringkas4{grid-template-columns:repeat(2,1fr)}}
 .uCard .mk{font-size:12px;font-weight:700;color:var(--biru);text-transform:uppercase;letter-spacing:.04em}
 .uCard h3{font-size:17px;font-weight:800;margin-top:2px}
 .uCard .baris{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -189,7 +207,12 @@ td input{padding:6px 9px}
 
   <!-- daftar ujian -->
   <div id="vDaftar" class="wrap">
-    <div class="judulHal"><h1>Ujian saya</h1><span class="muted" id="jmlUjian"></span><div class="sp"></div><button onclick="ujianBaru()">+ Buat ujian</button></div>
+    <div class="judulHal" id="judulLama"><h1>Ujian saya</h1><span class="muted" id="jmlUjian"></span><div class="sp"></div><button onclick="ujianBaru()">+ Buat ujian</button></div>
+    <div id="atasBaru" class="hidden">
+      <div class="sapa"><div style="flex:1;position:relative;z-index:1"><div class="tgl" id="sTgl"></div><h1 id="sSapa">Selamat datang</h1><div class="ket" id="sKet"></div></div><button onclick="ujianBaru()">+ Buat ujian</button></div>
+      <div class="ringkas4" id="sRingkas4"></div>
+      <div class="saring"><input id="sCari" placeholder="Cari mata kuliah, judul, atau token" oninput="renderDaftar()"><span class="chip aktif" data-f="semua" onclick="saring(this)">Semua</span><span class="chip" data-f="buka" onclick="saring(this)">Dibuka</span><span class="chip" data-f="tutup" onclick="saring(this)">Ditutup</span></div>
+    </div>
     <div id="gridUjian" class="grid3"></div>
   </div>
 
@@ -452,7 +475,42 @@ async function keDaftar() {
   $('vDetail').classList.add('hidden'); $('vDaftar').classList.remove('hidden');
   try { const r = await api('a_list'); st.list = r.ujian; renderDaftar(); } catch (e) { toast(e.message, 1); }
 }
+const DESAIN_BARU = DEMO || /[?&]desain/.test(location.search);
+if (DESAIN_BARU) document.body.classList.add('baru');
+let filterUjian = 'semua';
+function saring(el) { filterUjian = el.dataset.f; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('aktif', c === el)); renderDaftar(); }
+const WARNA_UJIAN = [['#e1f5ee', '#0f6e56', '#1d9e75'], ['#e6f1fb', '#185fa5', '#378add'], ['#eeedfe', '#3c3489', '#7f77dd'], ['#faece7', '#993c1d', '#d85a30'], ['#fbeaf0', '#993556', '#d4537e']];
+function renderBaru() {
+  $('judulLama').classList.add('hidden'); $('atasBaru').classList.remove('hidden');
+  const jam = new Date().getHours(), nm = (st.user.nama || '').replace(/,.*$/, '');
+  $('sTgl').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('sSapa').textContent = (jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 19 ? 'Selamat sore' : 'Selamat malam') + ', ' + nm;
+  const L = st.list, sedang = L.reduce((a, u) => a + (u.sedang || 0), 0), buka = L.filter(u => u.aktif).length;
+  $('sKet').textContent = sedang ? sedang + ' mahasiswa sedang mengerjakan ujian saat ini' : buka ? buka + ' ujian sedang dibuka untuk mahasiswa' : 'Belum ada ujian yang dibuka';
+  $('sRingkas4').innerHTML = [['📋 Ujian', L.length], ['🟢 Dibuka', buka], ['✍️ Sedang ujian', sedang], ['👥 Peserta', L.reduce((a, u) => a + (u.nPeserta || 0), 0)]]
+    .map(([a, b]) => `<div class="card"><span>${a}</span><b>${b}</b></div>`).join('');
+  const cari = ($('sCari').value || '').toLowerCase();
+  const tampil = L.filter(u => (filterUjian === 'semua' || (filterUjian === 'buka') === !!u.aktif) && (!cari || (u.mk + ' ' + u.judul + ' ' + u.kode).toLowerCase().includes(cari)));
+  if (!tampil.length) { $('gridUjian').innerHTML = `<div class="card kosong" style="grid-column:1/-1">${L.length ? 'Tidak ada ujian yang cocok.' : 'Belum ada ujian. Klik <b>+ Buat ujian</b> untuk memulai.'}</div>`; return; }
+  $('gridUjian').innerHTML = tampil.map(u => {
+    const w = WARNA_UJIAN[[...u.kode].reduce((a, c) => a + c.charCodeAt(0), 0) % WARNA_UJIAN.length];
+    const ini = (u.mk || u.judul || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+    const n = u.nPeserta || 0, sl = Math.min(n, u.selesai || 0), sd = Math.min(n - sl, u.sedang || 0), pct = n ? Math.round((sl + sd) / n * 100) : 0;
+    const status = u.sedang ? '<span class="pill ok">● Berlangsung</span>' : u.aktif ? '<span class="pill ok">● Dibuka</span>' : '<span class="pill abu">Ditutup</span>';
+    return `<div class="card uCard"><div class="uStrip" style="background:${u.aktif ? w[2] : '#c5cfdc'}"></div><div class="uIsi">
+      <div style="display:flex;gap:12px;align-items:center"><div class="uAv" style="background:${w[0]};color:${w[1]}">${esc(ini)}</div>
+        <div style="flex:1;min-width:0"><div class="mk" style="font-size:11.5px;font-weight:700;color:${w[1]};text-transform:uppercase;letter-spacing:.04em">${esc(u.mk)}</div><h3 style="font-size:16.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.judul)}</h3></div>
+        <label class="sw" title="Buka/tutup ujian"><input type="checkbox" ${u.aktif ? 'checked' : ''} onchange="aktifDariKartu('${esc(u.kode)}', this)"><i></i></label></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="tag">🔑 ${esc(u.kode)}</span><span class="tag">⏱ ${u.durasi} menit</span><span class="tag">📝 ${u.nSoal} soal</span><span class="tag">👥 ${n} peserta</span><span style="flex:1"></span>${status}</div>
+      <div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px"><span>Selesai ${sl}${sd ? ' · sedang ujian ' + sd : ''} dari ${n}</span><span>${pct}%</span></div>
+        <div class="prog"><i style="width:${n ? sl / n * 100 : 0}%;background:${w[2]}"></i><i style="width:${n ? sd / n * 100 : 0}%;background:#f0b13b"></i></div></div>
+      <div class="uAksi"><button class="sek kecil" onclick="bukaUjian('${esc(u.kode)}').then(()=>gantiTab('pantau'))">Pantau</button><button class="sek kecil" onclick="bukaUjian('${esc(u.kode)}').then(()=>gantiTab('hasil'))">Hasil</button>
+        <span class="muted" style="flex:1;text-align:right;font-size:12px">${st.user.peran === 'superadmin' && u.pemilik !== st.user.username ? esc(u.pemilik) : ''}</span><button class="kecil" onclick="bukaUjian('${esc(u.kode)}')">Kelola →</button></div>
+    </div></div>`;
+  }).join('');
+}
 function renderDaftar() {
+  if (DESAIN_BARU) return renderBaru();
   $('jmlUjian').textContent = st.list.length ? st.list.length + ' ujian' : '';
   if (!st.list.length) {
     $('gridUjian').innerHTML = `<div class="card kosong" style="grid-column:1/-1"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#9fb3cf" stroke-width="1.5"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><div style="font-weight:700;color:var(--ink)">Belum ada ujian</div><div>Klik <b>+ Buat ujian</b> untuk memulai.</div></div>`;
