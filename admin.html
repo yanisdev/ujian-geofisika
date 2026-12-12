@@ -288,23 +288,19 @@ td input{padding:6px 9px}
           <button class="sek kecil" onclick="$('fmtWord').classList.toggle('hidden')">Format file Word</button>
         </div>
         <div id="fmtWord" class="hidden" style="margin-top:10px;font-size:13px;line-height:1.55;background:var(--biru-50);border-radius:10px;padding:10px 12px">
-          Tulis soal di Word seperti ini (gambar boleh ditempel di bawah pertanyaannya, otomatis ikut):
-          <pre style="margin:6px 0 0;white-space:pre-wrap;font-size:12.5px">1. Satuan percepatan gravitasi dalam survei gravitasi adalah…
-A. Tesla
-B. mGal
-C. Ohm-meter
-D. Hertz
-Kunci: B
-Bobot: 1
-
-2. [ESAI] Jelaskan mengapa anomali Bouguer di pegunungan umumnya negatif.
-Rubrik: isostasi, akar kerak berdensitas rendah, efek koreksi Bouguer
-Bobot: 10</pre>
-          Baris <b>Kunci</b>, <b>Bobot</b>, dan <b>Rubrik</b> boleh tidak ditulis. Soal tanpa pilihan A–E dianggap esai.
+          Tidak perlu format khusus. Pembaca soal mengenali sendiri:
+          <ul style="margin:6px 0 0;padding-left:18px">
+            <li>nomor soal: <code>1.</code> <code>1)</code> <code>(1)</code> <code>Soal 1:</code> atau penomoran otomatis Word</li>
+            <li>pilihan: <code>a.</code> <code>A)</code> <code>(a)</code> <code>[a]</code>, satu per baris atau berderet dalam satu baris</li>
+            <li>kunci: baris <code>Kunci: B</code> / <code>Jawaban: b</code>, pilihan yang dicetak <b>tebal</b>, diberi <code>*</code> atau <code>(benar)</code>, atau daftar <b>Kunci Jawaban</b> di akhir dokumen (<code>1. B  2. C …</code>)</li>
+            <li>esai: soal tanpa pilihan, atau berada di bawah judul <b>Esai / Essay / Uraian</b>; skor dari <code>(20 poin)</code> atau <code>Skor: 15</code>; rubrik dari baris <code>Rubrik:</code></li>
+            <li>gambar yang ditempel di Word ikut ke soal di atasnya</li>
+          </ul>
+          Hasilnya selalu tampil dulu di daftar soal untuk diperiksa sebelum disimpan.
         </div>
         <div id="imporStatus" class="muted" style="margin-top:10px"></div>
-        <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Atau salin–tempel dari Excel</summary>
-          <p class="muted" style="margin:6px 0">Kolom: <b>Pertanyaan | A | B | C | D | E | Kunci | Bobot</b>. Baris tanpa pilihan jawaban dianggap soal esai.</p>
+        <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Atau salin–tempel teks soal (dari Word/PDF) atau baris Excel</summary>
+          <p class="muted" style="margin:6px 0">Tempel teks soal apa adanya, atau baris Excel dengan kolom <b>Pertanyaan | A | B | C | D | E | Kunci | Bobot</b>.</p>
           <textarea id="sTempel" rows="5" placeholder="Satuan gravitasi adalah…	Tesla	mGal	Ohm	Hertz		B	1"></textarea>
           <button class="kecil" style="margin-top:6px" onclick="imporSoal()">Tambahkan dari tempelan</button>
         </details>
@@ -632,6 +628,15 @@ function geserSoal(i, d) { const j = i + d; [st.soal[i], st.soal[j]] = [st.soal[
 function duplikatSoal(i) { st.soal.splice(i + 1, 0, JSON.parse(JSON.stringify(st.soal[i]))); renderSoal(); tandaiSoal(); }
 function hapusSoal(i) { konfirmasi('Hapus soal ' + (i + 1) + '?', 'Soal ini akan dihapus dari daftar (belum tersimpan sampai Anda klik Simpan soal).', () => { st.soal.splice(i, 1); renderSoal(); tandaiSoal(); }); }
 function imporSoal() {
+  if (!/\t/.test($('sTempel').value)) {   // teks bebas (salinan dari Word/PDF) → pembaca pola
+    const soal = uraiSoal($('sTempel').value.split(/\r?\n/).map(t => ({ t: t.trim() })));
+    if (!soal.length) { toast('Tidak ada soal yang terbaca dari teks tempelan.', 1); return; }
+    const ganti = $('sGanti').checked; st.soal = ganti ? soal : st.soal.concat(soal);
+    const tk = soal.filter(q => q.tipe === 'PG' && !q.kunci).length;
+    $('sTempel').value = ''; $('sGanti').checked = false; renderSoal(); tandaiSoal();
+    statusImpor(soal.length + ' soal terbaca dari teks tempelan' + (tk ? ', ' + tk + ' soal PG belum ada kuncinya' : '') + '. Periksa lalu klik Simpan soal.');
+    return;
+  }
   let n = 0;
   const ganti = $('sGanti').checked, lama = st.soal.length;
   const baru = [];
@@ -707,32 +712,92 @@ async function bacaWord(buf) {
   await muatLib('lib/mammoth.browser.min.js');
   const r = await mammoth.convertToHtml({ arrayBuffer: buf }, { convertImage: mammoth.images.imgElement(img => img.read('base64').then(b => ({ src: 'data:' + img.contentType + ';base64,' + b }))) });
   const dom = new DOMParser().parseFromString('<div>' + r.value + '</div>', 'text/html');
-  const blok = [...dom.querySelectorAll('p, li, h1, h2, h3, h4, td')].filter(el => !el.querySelector('p, li'));
-  // Daftar bernomor otomatis: [pertanyaan, pilihan, pilihan, …] lalu baris "Kunci:" → butir ke-2 dst. adalah pilihan
+  // Daftar bernomor otomatis Word: [pertanyaan, pilihan, …] diikuti baris "Kunci" → butir ke-2 dst. adalah pilihan
   const opsiEl = new Set();
   dom.querySelectorAll('ol, ul').forEach(ol => {
     if (ol.parentElement.closest('li')) return;
     const li = [...ol.children].filter(x => x.tagName === 'LI'), nx = ol.nextElementSibling;
-    if (li.length >= 3 && li.length <= 6 && nx && /^\s*kunci/i.test(nx.textContent)) li.slice(1).forEach(x => opsiEl.add(x));
+    if (li.length >= 3 && li.length <= 6 && nx && /^\s*(kunci|jawaban)/i.test(nx.textContent)) li.slice(1).forEach(x => opsiEl.add(x));
   });
-  const soal = []; let q = null, terakhir = '';
-  const tutup = () => { if (q && q.teks) { const n = Object.keys(q.opsi).length; if (q.esai || n < 2) { q.tipe = 'ESAI'; q.opsi = {}; q.kunci = ''; q.bobot = q.bobot || 10; } else { q.tipe = 'PG'; q.bobot = q.bobot || 1; } delete q.esai; soal.push(q); } q = null; };
-  const baru = t => { tutup(); const es = /^\[?(esai|essay|uraian)\]?\s*[:.)-]?\s*/i; q = { tipe: 'PG', teks: t.replace(es, ''), opsi: {}, kunci: '', bobot: 0, rubrik: '', waktu: '', gambar: '', esai: es.test(t) }; terakhir = 'teks'; };
-  blok.forEach(el => {
-    const t = el.textContent.replace(/\s+/g, ' ').trim(), img = el.querySelector('img');
-    const dlm = el.tagName === 'LI' ? el.parentElement.closest('li') : null;   // butir daftar bertingkat = pilihan jawaban
+  const baris = [];
+  [...dom.querySelectorAll('p, li, h1, h2, h3, h4, h5, td')].filter(el => !el.querySelector('p, li, td')).forEach(el => {
+    const t = el.textContent.replace(/\s+/g, ' ').trim();
+    const tebal = [...el.querySelectorAll('strong, b')].map(x => x.textContent).join('').replace(/\s+/g, ' ').trim();
+    const li = el.tagName === 'LI' ? (el.parentElement.closest('li') ? 2 : 1) : 0;
+    baris.push({ t, img: (el.querySelector('img') || {}).src || '', tebal: !!t && tebal.length >= t.replace(/^[\(\[]?[a-eA-E][\)\].:]\s*/, '').length * 0.9, li, opsiLi: li === 2 || opsiEl.has(el) });
+  });
+  return uraiSoal(baris);
+}
+/* Pembaca soal "bebas format": mengenali nomor soal, pilihan a–e (berbagai gaya), kunci, bobot, rubrik, judul bagian, dan daftar kunci di akhir. */
+function uraiSoal(baris) {
+  const soal = []; let q = null, mode = '', terakhir = '', kunciAkhir = null, urut = 0;
+  const reQ = /^\s*(?:soal|no\.?|nomor)?\s*\(?(\d{1,3})\s*[.)\]:]\s*(.+)$/i;
+  const reO = /^\s*[\(\[]?([a-eA-E])\s*[\)\].:]\s*(.+)$/;
+  const reK = /^\s*(?:kunci(?:\s*jawaban)?|jawaban(?:\s*(?:benar|yang\s*benar))?|jwb|answer|ans)\s*[:=\-]?\s*[\(\[]?([a-eA-E])[\)\].]?\s*$/i;
+  const reR = /^\s*(?:rubrik|pedoman(?:\s*penilaian)?|kunci\s*esai|kunci\s*jawaban\s*esai|jawaban\s*esai|kriteria(?:\s*penilaian)?)\s*[:=]\s*(.*)$/i;
+  const reBobot = /^\s*(?:bobot|skor|poin|point|nilai)\s*(?:maks(?:imal)?)?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(?:poin|point|pts?)?\s*$/i;
+  const reBin = /\s*[\(\[]\s*(?:bobot|skor|nilai)?\s*:?\s*(\d+(?:[.,]\d+)?)\s*(?:poin|point|pts?|skor|nilai)?\s*[\)\]]\s*$/i;
+  const reSeksi = /^\s*(?:(?:[IVX]+|[A-E]|\d)\s*[.)]\s*)?(?:soal\s*)?(pilihan\s*ganda|pg|objektif|multiple\s*choice|esai|essay|uraian|isian|subjektif)\b[^.?]{0,40}$/i;
+  const reKunciJudul = /^\s*(?:kunci\s*jawaban|kunci|jawaban)\s*(?:pilihan\s*ganda|pg|soal)?\s*:?\s*$/i;
+  const TANDA = /\s*(?:\*+|\((?:benar|kunci|jawaban)\)|\[(?:benar|kunci)\]|✓|✔|√)\s*/i;
+  const tutup = () => {
+    if (q && q.teks) {
+      const hs = Object.keys(q.opsi);
+      if (!q.kunci) { const tb = hs.filter(h => q.tebal[h]); if (tb.length === 1 && hs.length >= 2) q.kunci = tb[0]; }
+      if (q.esai || hs.length < 2) { q.tipe = 'ESAI'; q.opsi = {}; q.kunci = ''; q.bobot = q.bobot || 10; } else { q.tipe = 'PG'; q.bobot = q.bobot || 1; }
+      q.teks = q.teks.trim(); q.rubrik = q.rubrik.trim(); delete q.esai; delete q.tebal; soal.push(q);
+    }
+    q = null; terakhir = '';
+  };
+  const isiTeks = t => {   // pertanyaan + mungkin pilihan berderet dalam satu baris ("… a. Tesla b. mGal c. Ohm")
+    const m = [...t.matchAll(/(?:^|\s)[\(\[]?([a-eA-E])[\)\].]\s+/g)];
+    let mulai = -1; for (let i = 0; i < m.length; i++) if (m[i][1].toUpperCase() === 'A' && m[i + 1] && m[i + 1][1].toUpperCase() === 'B') { mulai = i; break; }
+    if (mulai >= 0 && !Object.keys(q.opsi).length) {
+      const pot = m.slice(mulai); q.teks += (q.teks ? '\n' : '') + t.slice(0, pot[0].index).trim();
+      pot.forEach((x, i) => { if (x[1].toUpperCase() !== HURUF[i]) return; let o = t.slice(x.index + x[0].length, pot[i + 1] ? pot[i + 1].index : t.length).trim(); if (TANDA.test(o)) { q.kunci = HURUF[i]; o = o.replace(TANDA, ' ').trim(); } q.opsi[HURUF[i]] = o; });
+      terakhir = 'opsi';
+    } else { q.teks += (q.teks ? '\n' : '') + t; terakhir = 'teks'; }
+    const b = q.teks.match(reBin); if (b) { q.bobot = Number(b[1].replace(',', '.')); q.teks = q.teks.replace(reBin, ''); }
+  };
+  const baru = (t, no) => {
+    tutup(); urut++;
+    const es = /^\s*[\[\(]?(esai|essay|uraian)[\]\)]?\s*[:.)-]?\s*/i;
+    q = { no: no || urut, tipe: 'PG', teks: '', opsi: {}, kunci: '', bobot: 0, rubrik: '', waktu: '', gambar: '', esai: mode === 'esai' || es.test(t), tebal: {} };
+    isiTeks(t.replace(es, ''));
+  };
+  const tambahOpsi = (o, tebal) => {
+    const h = HURUF[Object.keys(q.opsi).length]; if (!h) return;
+    if (TANDA.test(o)) { q.kunci = h; o = o.replace(TANDA, ' ').trim(); }
+    q.opsi[h] = o; if (tebal) q.tebal[h] = 1; terakhir = 'opsi';
+  };
+  baris.forEach(b => {
+    const t = (b.t || '').trim();
+    if (kunciAkhir && t) {   // daftar kunci di akhir: "1. B  2. C  3. A" atau satu per baris
+      const pas = [...t.matchAll(/(\d{1,3})\s*[.):=\-]?\s*([a-eA-E])\b/g)];
+      if (pas.length) { pas.forEach(x => { kunciAkhir[Number(x[1])] = x[2].toUpperCase(); }); return; }
+      if (!reQ.test(t)) return;
+    }
     let m;
-    if (t && (m = t.match(/^kunci(?:\s*jawaban)?\s*[:=]\s*([A-Ea-e])\b/i))) { if (q) q.kunci = m[1].toUpperCase(); terakhir = ''; }
-    else if (t && (m = t.match(/^bobot\s*[:=]\s*([\d.,]+)/i))) { if (q) q.bobot = Number(m[1].replace(',', '.')) || 0; terakhir = ''; }
-    else if (t && (m = t.match(/^(?:rubrik|kunci\s*esai|pedoman(?:\s*penilaian)?)\s*[:=]\s*(.*)$/i))) { if (q) q.rubrik = m[1]; terakhir = 'rubrik'; }
-    else if (t && q && !q.esai && (m = t.match(/^([A-Ea-e])\s*[.)]\s+(.+)$/))) { q.opsi[m[1].toUpperCase()] = m[2]; terakhir = 'opsi'; }
-    else if (t && q && (dlm || opsiEl.has(el))) { const h = HURUF[Object.keys(q.opsi).length]; if (h) q.opsi[h] = t; terakhir = 'opsi'; }
-    else if (t && (m = t.match(/^(?:soal\s*)?\d{1,3}\s*[.)]\s*(.+)$/i))) baru(m[1]);
-    else if (t && el.tagName === 'LI' && !Object.keys(q && q.opsi || {}).length && !(q && q.teks && terakhir === 'teks' && !el.previousElementSibling)) baru(t);
-    else if (t && q) { if (terakhir === 'rubrik') q.rubrik += '\n' + t; else if (terakhir === 'teks') q.teks += '\n' + t; }
-    if (img && q && !q.gambar) q.gambar = img.getAttribute('src') || '';
+    if (!t) { if (b.img && q && !q.gambar) q.gambar = b.img; return; }
+    if (reKunciJudul.test(t) && soal.length + (q ? 1 : 0) >= 2 && !(q && !q.kunci && Object.keys(q.opsi).length && false)) { tutup(); kunciAkhir = {}; return; }
+    if ((m = t.match(reSeksi)) && t.length <= 60) { tutup(); mode = /esai|essay|uraian|isian|subjektif/i.test(m[1]) ? 'esai' : 'pg'; return; }
+    if (q && (m = t.match(reK))) { q.kunci = m[1].toUpperCase(); terakhir = ''; }
+    else if (q && (m = t.match(reR))) { q.rubrik = m[1]; terakhir = 'rubrik'; }
+    else if (q && (m = t.match(reBobot))) { q.bobot = Number(m[1].replace(',', '.')) || 0; terakhir = ''; }
+    else if (q && !q.esai && (m = t.match(reO)) && m[1].toUpperCase() === HURUF[Object.keys(q.opsi).length]) tambahOpsi(m[2], b.tebal);
+    else if (q && !q.esai && b.opsiLi) tambahOpsi(t, b.tebal);
+    else if ((m = t.match(reQ))) baru(m[2], Number(m[1]));
+    else if (b.li === 1 && !(q && terakhir === 'teks' && !Object.keys(q.opsi).length && q.teks.length < 3)) baru(t);
+    else if (q) {
+      if (terakhir === 'rubrik') q.rubrik += '\n' + t;
+      else if (terakhir === 'opsi') { const hs = Object.keys(q.opsi); if (/^[\[\(]?[a-eA-E][\)\].:]/.test(t)) {} else q.opsi[hs[hs.length - 1]] += ' ' + t; }
+      else isiTeks(t);
+    }
+    if (b.img && q && !q.gambar) q.gambar = b.img;
   });
   tutup();
+  if (kunciAkhir) soal.forEach(x => { if (x.tipe === 'PG' && !x.kunci && kunciAkhir[x.no] && x.opsi[kunciAkhir[x.no]]) x.kunci = kunciAkhir[x.no]; });
+  soal.forEach(x => delete x.no);
   return soal;
 }
 function kecilkanGambar(dataUrl) {
