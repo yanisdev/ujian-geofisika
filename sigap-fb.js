@@ -401,7 +401,8 @@ const LABEL_LOG = {
   shortcut_screenshot: 'Shortcut screenshot (Win/Cmd + Shift)', keluar_fullscreen: 'Keluar dari layar penuh', split_screen: 'Split-screen / jendela diperkecil',
   kamera_mati: 'Kamera dimatikan / terputus', kamera_tertutup: 'Kamera tertutup / gelap', peserta_tidak_terlihat: 'Peserta tidak terlihat di kamera',
   orang_lain: 'Ada orang lain di depan kamera', hp_terdeteksi: 'HP terdeteksi di depan kamera',
-  menunduk_menoleh: 'Berulang kali tidak melihat layar (menunduk/menoleh/melirik)', kamera_virtual: 'Kamera virtual terdeteksi', masuk_ulang: 'Masuk ulang'
+  menunduk_menoleh: 'Berulang kali tidak melihat layar (menunduk/menoleh/melirik)', kamera_virtual: 'Kamera virtual terdeteksi', masuk_ulang: 'Masuk ulang',
+  wajah_berbeda: 'Wajah berbeda dari awal ujian (perlu dicek dosen)'
 };
 
 const DA = {

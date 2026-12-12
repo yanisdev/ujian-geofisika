@@ -491,7 +491,7 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
    SIGAP Exam v7 — data ujian disimpan di Firebase (sigap-fb.js)
    ===================================================================== */
 const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search);
-const FB = DEMO ? null : import('./sigap-fb.js?v=14');
+const FB = DEMO ? null : import('./sigap-fb.js?v=15');
 
 /* ============================ DASAR ============================ */
 const $ = id => document.getElementById(id);
@@ -748,6 +748,121 @@ setInterval(() => {   // kirim satu frame ke AI tiap 3 detik, hanya jika AI seda
     aiWorker.postMessage({ type:'detect', img }, [img.data.buffer]);
   } catch (e) { aiSibuk = false; }
 }, 3000);
+/* ============================ CEK WAJAH TETAP ORANG YANG SAMA ============================ */
+// "Sidik wajah" (1024 angka, model faceres) dibuat dan dibandingkan di perangkat mahasiswa saja; tidak dikirim ke server.
+// Potongan wajah hanya alis–dagu dan pipi–pipi (rambut, telinga, kain jilbab tidak ikut). Hanya dicek saat menghadap
+// layar dengan mata terbuka. 3 kali berturut-turut tidak cocok → dicatat "wajah berbeda" (TIDAK dihitung pelanggaran,
+// diputuskan dosen dari foto pembanding).
+const ID_WORKER_SRC = `
+let model = null;
+self.onmessage = async (e) => {
+  const d = e.data;
+  if (d.type === 'init') {
+    try {
+      importScripts('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+      let ok = false; try { ok = await tf.setBackend('webgl'); } catch (_) {}
+      if (!ok) await tf.setBackend('cpu');
+      await tf.ready();
+      model = await tf.loadGraphModel(d.url);
+      self.postMessage({ type: 'ready' });
+    } catch (err) { self.postMessage({ type: 'error', msg: String((err && err.message) || err) }); }
+  } else if (d.type === 'sidik' && model) {
+    try {
+      const out = tf.tidy(() => { const x = tf.browser.fromPixels(d.img).toFloat().expandDims(0); return model.execute(x); });
+      const arr = Array.isArray(out) ? out : [out];
+      const t = arr.find(z => z.shape[1] === 1024);
+      const v = Array.from(await t.data());
+      arr.forEach(z => z.dispose());
+      self.postMessage({ type: 'sidik', v, tag: d.tag });
+    } catch (err) { self.postMessage({ type: 'sidik', v: null, tag: d.tag }); }
+  }
+};`;
+const ID = { w: null, siap: false, sibuk: false, ref: [], refCv: null, gagal: 0, terakhirLapor: 0, sim: null, ambang: 0.42, jadwal: null };
+const idCv = document.createElement('canvas'); idCv.width = idCv.height = 224;
+function muatID() {
+  if (ID.w || !S.ai) return;
+  try {
+    ID.w = new Worker(URL.createObjectURL(new Blob([ID_WORKER_SRC], { type: 'text/javascript' })));
+    ID.w.onmessage = e => {
+      const d = e.data;
+      if (d.type === 'ready') ID.siap = true;
+      else if (d.type === 'error') { info('cek_wajah_tidak_aktif', d.msg); ID.w.terminate(); ID.w = null; }
+      else if (d.type === 'sidik') { ID.sibuk = false; if (d.v) terimaSidik(d.v, d.tag); }
+    };
+    ID.w.postMessage({ type: 'init', url: new URL('lib/faceres/faceres.json', location.href).href });
+  } catch (e) { info('cek_wajah_tidak_aktif', String(e.message || e)); }
+}
+function wajahLayak() {   // menghadap layar, mata terbuka, satu wajah
+  const f = TITIK.f; if (!titikSegar() || !f || (TITIK.n || 0) !== 1) return false;
+  const B = W.base || DEPAN.base; if (!B) return false;
+  return Math.abs(f.pitchDeg - B.pitchDeg) < 15 && Math.abs(f.yawDeg - B.yawDeg) < 15 && f.pejam < 0.4;
+}
+function potongWajah() {
+  const p = TITIK.pts; if (!p || p.length < 478 * 2 || !vid.videoWidth) return null;
+  const VW = vid.videoWidth, VH = vid.videoHeight;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < 468; i++) { const x = p[2 * i] * VW, y = p[2 * i + 1] * VH; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const ex1 = p[2 * 468] * VW, ey1 = p[2 * 468 + 1] * VH, ex2 = p[2 * 473] * VW, ey2 = p[2 * 473 + 1] * VH;
+  const sudut = Math.atan2(ey2 - ey1, ex2 - ex1), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, sisi = Math.max(x1 - x0, y1 - y0) * 1.05;
+  const x = idCv.getContext('2d', { willReadFrequently: true });
+  x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#000'; x.fillRect(0, 0, 224, 224);
+  // ambil kotak [atas 5%..85%, kiri 15%..85%] dari wajah yang sudah diluruskan (tanpa rambut/telinga/jilbab di tepi)
+  x.translate(112, 112); x.scale(224 / (0.70 * sisi), 224 / (0.80 * sisi)); x.translate(0, 0.05 * sisi);
+  x.rotate(-sudut); x.translate(-cx, -cy); x.drawImage(vid, 0, 0, VW, VH);
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  return x.getImageData(0, 0, 224, 224);
+}
+function miripID(a, b) {   // rumus kemiripan bawaan model (0..1; di atas ±0,5 = orang yang sama)
+  let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; }
+  const jarak = Math.sqrt(Math.round(100 * 25 * s) / 100);
+  return Math.max(0, Math.min(1, (1 - jarak / 100 - 0.2) / 0.6));
+}
+function mintaSidik(tag) {
+  if (!ID.siap || ID.sibuk || !S.aktif || !wajahLayak()) return false;
+  const img = potongWajah(); if (!img) return false;
+  ID.sibuk = true; ID.w.postMessage({ type: 'sidik', img, tag }, [img.data.buffer]);
+  if (tag === 'ref' && ID.ref.length === 0) { ID.refCv = ambilKanvas(); }
+  return true;
+}
+function terimaSidik(v, tag) {
+  if (tag === 'ref') {
+    ID.ref.push(v);
+    if (ID.ref.length >= 3) {   // ambang pribadi dari kemiripan antar-foto awal (lebih longgar untuk wajah yang variasinya besar)
+      const ps = []; for (let i = 0; i < ID.ref.length; i++) for (let j = i + 1; j < ID.ref.length; j++) ps.push(miripID(ID.ref[i], ID.ref[j]));
+      ID.ambang = Math.max(0.30, Math.min(0.45, Math.min(...ps) - 0.20));
+    }
+    return;
+  }
+  const sim = Math.max(...ID.ref.map(r => miripID(v, r)));
+  ID.sim = sim;
+  if (sim >= ID.ambang) {
+    ID.gagal = 0;
+    if (sim >= ID.ambang + 0.15 && ID.ref.length < 8) ID.ref.push(v);   // pembanding ikut menyesuaikan cahaya/posisi
+    return;
+  }
+  ID.gagal++;
+  if (ID.gagal >= 3 && Date.now() - ID.terakhirLapor > 300000) {
+    ID.gagal = 0; ID.terakhirLapor = Date.now();
+    const kini = ambilKanvas(), frames = [ID.refCv, kini].filter(Boolean);
+    api('log', { sessionId: S.sid, jenis: ['wajah_berbeda'], soal: S.idx + 1,
+      detail: 'Kemiripan dengan wajah awal ujian ' + Math.round(sim * 100) + '% (batas ' + Math.round(ID.ambang * 100) + '%). Kiri: awal ujian, kanan: saat ini.',
+      foto: frames.length ? buatStrip(frames, 1) : null }).catch(() => {});
+  }
+}
+function mulaiCekWajah() {   // dipanggil setelah kalibrasi: 3 sidik awal, lalu cek tiap ±30 dtk
+  if (!S.ai) return;
+  muatID();
+  clearInterval(ID.jadwal);
+  ID.ref = []; ID.gagal = 0; ID.sim = null;
+  let tunda = 0;
+  ID.jadwal = setInterval(() => {
+    if (!S.aktif) return clearInterval(ID.jadwal);
+    if (!ID.siap) return;
+    if (ID.ref.length < 3) { mintaSidik('ref'); return; }
+    if (++tunda >= 10) { if (mintaSidik('cek')) tunda = 0; }   // tick 3 dtk × 10 = ±30 dtk
+  }, 3000);
+}
+
 /* ---------- Deteksi perilaku: arah kepala & pandangan (MediaPipe Face Landmarker) ---------- */
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';
 const FACE_WORKER_SRC = `
@@ -998,7 +1113,8 @@ function gambarDi(kanvas, video, ket, teksAwal) {
 /** Baris status di bawah foto kamera saat ujian: arah mata & kepala; merah saat melewati batas. */
 function statusArah(ada) {
   const el = document.getElementById('arahUjian'); if (!el) return;
-  const isi = (m, k, kls) => { const h = '<span>Mata: <b>' + m + '</b></span><span>Kepala: <b>' + k + '</b></span>'; if (el.innerHTML !== h) el.innerHTML = h; el.className = kls; };
+  const isi = (m, k, kls) => { const h = '<span>Mata: <b>' + m + '</b></span><span>Kepala: <b>' + k + '</b></span>' +
+    (DEBUG ? '<span>Wajah: <b>' + (ID.sim == null ? (ID.ref.length < 3 ? 'merekam ' + ID.ref.length + '/3' : '…') : Math.round(ID.sim * 100) + '%') + '</b> / ' + Math.round(ID.ambang * 100) + '%</span>' : ''); if (el.innerHTML !== h) el.innerHTML = h; el.className = kls; };
   if (!S.ai) { el.style.display = 'none'; return; }
   el.style.display = '';
   const f = TITIK.f;
@@ -1107,6 +1223,7 @@ function selesaiKalibrasi(waktuHabis) {
   W.kalibrasi = null;
   if (K.data.length >= 3) W.base = dasarDari(K.data);      // bila gagal, kalibrasi otomatis (cadangan) yang dipakai
   overlay('ovKalibrasi', false);
+  mulaiCekWajah();
   if (waktuHabis) info('kalibrasi', K.data.length >= 3 ? 'kalibrasi kurang stabil' : 'wajah tidak terbaca saat kalibrasi');
   setTimeout(cobaBuka, 200);
 }
