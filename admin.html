@@ -276,16 +276,40 @@ td input{padding:6px 9px}
       <div class="toolbar">
         <button class="sek" onclick="tambahSoal('PG')">+ Pilihan ganda</button>
         <button class="sek" onclick="tambahSoal('ESAI')">+ Esai</button>
-        <button class="sek" onclick="document.getElementById('impor').classList.toggle('hidden')">Impor dari Excel</button>
+        <button class="sek" onclick="document.getElementById('impor').classList.toggle('hidden')">Impor dari Word / Excel</button>
         <button class="sek" id="btnHapusSemua" onclick="hapusSemuaSoal()" style="color:var(--bad)">Hapus semua</button>
         <div class="sp"></div><span class="muted" id="sRingkas"></span>
       </div>
       <div class="card hidden" id="impor" style="margin-bottom:14px">
-        <div class="seksi">Impor soal dari Excel</div>
-        <p class="muted" style="margin-top:0">Susun kolom di Excel: <b>Pertanyaan | A | B | C | D | E | Kunci | Bobot</b>, lalu salin dan tempel. Baris tanpa pilihan jawaban dianggap soal esai.</p>
-        <textarea id="sTempel" rows="6" placeholder="Satuan gravitasi adalah…	Tesla	mGal	Ohm	Hertz		B	1"></textarea>
+        <div class="seksi">Impor soal dari Word atau Excel</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button onclick="$('fImpor').click()">Pilih file (.docx / .xlsx / .csv)</button><input type="file" id="fImpor" accept=".docx,.xlsx,.xls,.csv" class="hidden" onchange="imporFile(this.files[0]);this.value=''">
+          <button class="sek kecil" onclick="unduhTemplate()">Unduh template Excel</button>
+          <button class="sek kecil" onclick="$('fmtWord').classList.toggle('hidden')">Format file Word</button>
+        </div>
+        <div id="fmtWord" class="hidden" style="margin-top:10px;font-size:13px;line-height:1.55;background:var(--biru-50);border-radius:10px;padding:10px 12px">
+          Tulis soal di Word seperti ini (gambar boleh ditempel di bawah pertanyaannya, otomatis ikut):
+          <pre style="margin:6px 0 0;white-space:pre-wrap;font-size:12.5px">1. Satuan percepatan gravitasi dalam survei gravitasi adalah…
+A. Tesla
+B. mGal
+C. Ohm-meter
+D. Hertz
+Kunci: B
+Bobot: 1
+
+2. [ESAI] Jelaskan mengapa anomali Bouguer di pegunungan umumnya negatif.
+Rubrik: isostasi, akar kerak berdensitas rendah, efek koreksi Bouguer
+Bobot: 10</pre>
+          Baris <b>Kunci</b>, <b>Bobot</b>, dan <b>Rubrik</b> boleh tidak ditulis. Soal tanpa pilihan A–E dianggap esai.
+        </div>
+        <div id="imporStatus" class="muted" style="margin-top:10px"></div>
+        <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Atau salin–tempel dari Excel</summary>
+          <p class="muted" style="margin:6px 0">Kolom: <b>Pertanyaan | A | B | C | D | E | Kunci | Bobot</b>. Baris tanpa pilihan jawaban dianggap soal esai.</p>
+          <textarea id="sTempel" rows="5" placeholder="Satuan gravitasi adalah…	Tesla	mGal	Ohm	Hertz		B	1"></textarea>
+          <button class="kecil" style="margin-top:6px" onclick="imporSoal()">Tambahkan dari tempelan</button>
+        </details>
         <label class="cek" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13.5px;cursor:pointer"><input type="checkbox" id="sGanti"> <span><b>Ganti semua soal yang ada</b> dengan hasil impor ini (soal lama dihapus)</span></label>
-        <div style="display:flex;gap:8px;margin-top:10px"><button onclick="imporSoal()">Tambahkan soal</button><button class="sek" onclick="document.getElementById('impor').classList.add('hidden')">Tutup</button></div>
+        <div style="display:flex;gap:8px;margin-top:10px"><button class="sek" onclick="document.getElementById('impor').classList.add('hidden')">Tutup</button></div>
       </div>
       <div id="sList"></div>
       <div class="barSimpan"><button onclick="simpanSoal()">Simpan soal</button><span class="belum hidden" id="belumSoal">• Belum disimpan</span></div>
@@ -364,7 +388,7 @@ td input{padding:6px 9px}
    ===================================================================== */
 // SIGAP Exam v7: data di Firebase (sigap-fb.js); dosen login dengan akun Google.
 const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search);
-const FB = DEMO ? null : import('./sigap-fb.js?v=11');
+const FB = DEMO ? null : import('./sigap-fb.js?v=12');
 let FBm = null; if (FB) FB.then(m => { FBm = m; }).catch(() => {});   // modul siap lebih awal: jendela login Google dibuka langsung saat klik
 
 const $ = id => document.getElementById(id);
@@ -595,8 +619,9 @@ function renderSoal() {
       <div class="soalMeta">
         <div><label>Bobot${q.tipe === 'ESAI' ? ' (skor maks)' : ''}</label><input type="number" min="0" value="${q.bobot ?? (q.tipe === 'PG' ? 1 : 10)}" oninput="ubahSoal(${i},'bobot',this.value)"></div>
         <div><label>Waktu khusus (detik)</label><input type="number" min="0" placeholder="ikut umum" value="${q.waktu || ''}" oninput="ubahSoal(${i},'waktu',this.value)"></div>
-        <div><label>Gambar (URL, opsional)</label><input placeholder="https://…" value="${esc(q.gambar || '')}" oninput="ubahSoal(${i},'gambar',this.value)"></div>
+        <div><label>Gambar (opsional)</label><div style="display:flex;gap:6px"><input placeholder="https://…" value="${esc(q.gambar || '')}" oninput="ubahSoal(${i},'gambar',this.value)"><button class="sek kecil" title="Unggah gambar" onclick="pilihGambar(${i})">Unggah</button></div></div>
       </div>
+      ${q.gambar ? `<img src="${esc(q.gambar)}" alt="" style="max-width:260px;max-height:160px;margin-top:8px;border-radius:8px;border:1px solid var(--line)">` : ''}
     </div>`).join('');
 }
 function tandaiSoal() { $('belumSoal').classList.remove('hidden'); }
@@ -622,6 +647,113 @@ function imporSoal() {
   st.soal = ganti ? baru : st.soal.concat(baru);
   $('sTempel').value = ''; $('sGanti').checked = false; $('impor').classList.add('hidden'); renderSoal(); tandaiSoal();
   toast(ganti && lama ? lama + ' soal lama diganti dengan ' + n + ' soal baru — klik Simpan soal' : n + ' soal ditambahkan — periksa kunci jawabannya');
+}
+/* --- Impor soal dari Word / Excel --- */
+const libDimuat = {};
+function muatLib(src) { return libDimuat[src] = libDimuat[src] || new Promise((ok, gagal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => gagal(new Error('Pustaka impor gagal dimuat. Periksa koneksi.')); document.head.appendChild(s); }); }
+function statusImpor(t) { $('imporStatus').textContent = t; }
+async function unduhTemplate() {
+  await muatLib('lib/xlsx.full.min.js');
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['No', 'Tipe (PG/ESAI)', 'Pertanyaan', 'A', 'B', 'C', 'D', 'E', 'Kunci', 'Bobot', 'Rubrik (esai)', 'Gambar (URL, opsional)'],
+    [1, 'PG', 'Satuan percepatan gravitasi dalam survei gravitasi adalah…', 'Tesla', 'mGal', 'Ohm-meter', 'Hertz', '', 'B', 1, '', ''],
+    [2, 'ESAI', 'Jelaskan mengapa anomali Bouguer di daerah pegunungan umumnya negatif.', '', '', '', '', '', '', 10, 'Isostasi; akar kerak berdensitas rendah; efek koreksi Bouguer', '']]);
+  ws['!cols'] = [{ wch: 4 }, { wch: 12 }, { wch: 60 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 7 }, { wch: 7 }, { wch: 40 }, { wch: 30 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Soal'); XLSX.writeFile(wb, 'Template soal SIGAP.xlsx');
+}
+async function imporFile(f) {
+  if (!f) return;
+  try {
+    statusImpor('Membaca ' + f.name + '…');
+    const buf = await f.arrayBuffer();
+    const soal = /\.docx$/i.test(f.name) ? await bacaWord(buf) : await bacaExcel(buf);
+    if (!soal.length) throw new Error('Tidak ada soal yang terbaca. Periksa formatnya (lihat "Format file Word" / template Excel).');
+    const bergambar = soal.filter(q => /^data:/.test(q.gambar));
+    for (let i = 0; i < bergambar.length; i++) {
+      statusImpor(`Mengunggah gambar ${i + 1}/${bergambar.length} ke Google Drive…`);
+      const q = bergambar[i];
+      try { q.gambar = (await api('a_gambar', { kode: st.cur.kode, nama: 'Soal ' + (soal.indexOf(q) + 1), data: await kecilkanGambar(q.gambar) })).url; }
+      catch (e) { q.gambar = ''; q.catatan = 'gambar gagal diunggah'; }
+    }
+    const ganti = $('sGanti').checked, lama = st.soal.length;
+    st.soal = ganti ? soal : st.soal.concat(soal);
+    const pg = soal.filter(q => q.tipe === 'PG'), tanpaKunci = pg.filter(q => !q.kunci || !q.opsi[q.kunci]).map(q => st.soal.indexOf(q) + 1);
+    const gagal = soal.filter(q => q.catatan).map(q => st.soal.indexOf(q) + 1);
+    renderSoal(); tandaiSoal(); $('sGanti').checked = false;
+    statusImpor(`${soal.length} soal terbaca (${pg.length} pilihan ganda, ${soal.length - pg.length} esai${bergambar.length ? ', ' + bergambar.length + ' bergambar' : ''})` + (ganti && lama ? `, menggantikan ${lama} soal lama` : '') + '. ' +
+      (tanpaKunci.length ? `Kunci belum ada di soal nomor ${tanpaKunci.join(', ')}. ` : '') + (gagal.length ? `Gambar gagal diunggah di soal ${gagal.join(', ')}. ` : '') + 'Periksa daftar di bawah, lalu klik Simpan soal.');
+    toast(soal.length + ' soal diimpor. Periksa lalu klik Simpan soal');
+  } catch (e) { statusImpor(''); toast(e.message, 1); }
+}
+async function bacaExcel(buf) {
+  await muatLib('lib/xlsx.full.min.js');
+  const wb = XLSX.read(buf, { type: 'array' });
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false }).map(r => r.map(c => String(c).trim()));
+  let hi = rows.findIndex(r => r.some(c => /^(pertanyaan|soal)$/i.test(c)));
+  const H = hi >= 0 ? rows[hi].map(c => c.toLowerCase()) : null;
+  const kol = nama => H ? H.findIndex(c => nama.test(c)) : -1;
+  const ix = H ? { tipe: kol(/^tipe/), teks: kol(/^(pertanyaan|soal)$/), kunci: kol(/^kunci/), bobot: kol(/^bobot/), rubrik: kol(/^rubrik/), gambar: kol(/^gambar/), waktu: kol(/^waktu/),
+    opsi: HURUF.map(h => H.findIndex(c => c === h.toLowerCase() || c === 'pilihan ' + h.toLowerCase() || c === 'opsi ' + h.toLowerCase())) }
+    : { tipe: -1, teks: 0, kunci: 6, bobot: 7, rubrik: -1, gambar: -1, waktu: -1, opsi: [1, 2, 3, 4, 5] };
+  const v = (r, i) => i >= 0 ? (r[i] || '') : '';
+  return rows.slice(hi + 1).filter(r => v(r, ix.teks)).map(r => {
+    const opsi = {}; HURUF.forEach((h, j) => { if (v(r, ix.opsi[j])) opsi[h] = v(r, ix.opsi[j]); });
+    const esai = /esai|essay|uraian/i.test(v(r, ix.tipe)) || Object.keys(opsi).length < 2;
+    return { tipe: esai ? 'ESAI' : 'PG', teks: v(r, ix.teks), opsi: esai ? {} : opsi, kunci: esai ? '' : v(r, ix.kunci).toUpperCase().slice(0, 1),
+      bobot: Number(String(v(r, ix.bobot)).replace(',', '.')) || (esai ? 10 : 1), rubrik: esai ? v(r, ix.rubrik) : '', waktu: v(r, ix.waktu), gambar: v(r, ix.gambar) };
+  });
+}
+async function bacaWord(buf) {
+  await muatLib('lib/mammoth.browser.min.js');
+  const r = await mammoth.convertToHtml({ arrayBuffer: buf }, { convertImage: mammoth.images.imgElement(img => img.read('base64').then(b => ({ src: 'data:' + img.contentType + ';base64,' + b }))) });
+  const dom = new DOMParser().parseFromString('<div>' + r.value + '</div>', 'text/html');
+  const blok = [...dom.querySelectorAll('p, li, h1, h2, h3, h4, td')].filter(el => !el.querySelector('p, li'));
+  // Daftar bernomor otomatis: [pertanyaan, pilihan, pilihan, …] lalu baris "Kunci:" → butir ke-2 dst. adalah pilihan
+  const opsiEl = new Set();
+  dom.querySelectorAll('ol, ul').forEach(ol => {
+    if (ol.parentElement.closest('li')) return;
+    const li = [...ol.children].filter(x => x.tagName === 'LI'), nx = ol.nextElementSibling;
+    if (li.length >= 3 && li.length <= 6 && nx && /^\s*kunci/i.test(nx.textContent)) li.slice(1).forEach(x => opsiEl.add(x));
+  });
+  const soal = []; let q = null, terakhir = '';
+  const tutup = () => { if (q && q.teks) { const n = Object.keys(q.opsi).length; if (q.esai || n < 2) { q.tipe = 'ESAI'; q.opsi = {}; q.kunci = ''; q.bobot = q.bobot || 10; } else { q.tipe = 'PG'; q.bobot = q.bobot || 1; } delete q.esai; soal.push(q); } q = null; };
+  const baru = t => { tutup(); const es = /^\[?(esai|essay|uraian)\]?\s*[:.)-]?\s*/i; q = { tipe: 'PG', teks: t.replace(es, ''), opsi: {}, kunci: '', bobot: 0, rubrik: '', waktu: '', gambar: '', esai: es.test(t) }; terakhir = 'teks'; };
+  blok.forEach(el => {
+    const t = el.textContent.replace(/\s+/g, ' ').trim(), img = el.querySelector('img');
+    const dlm = el.tagName === 'LI' ? el.parentElement.closest('li') : null;   // butir daftar bertingkat = pilihan jawaban
+    let m;
+    if (t && (m = t.match(/^kunci(?:\s*jawaban)?\s*[:=]\s*([A-Ea-e])\b/i))) { if (q) q.kunci = m[1].toUpperCase(); terakhir = ''; }
+    else if (t && (m = t.match(/^bobot\s*[:=]\s*([\d.,]+)/i))) { if (q) q.bobot = Number(m[1].replace(',', '.')) || 0; terakhir = ''; }
+    else if (t && (m = t.match(/^(?:rubrik|kunci\s*esai|pedoman(?:\s*penilaian)?)\s*[:=]\s*(.*)$/i))) { if (q) q.rubrik = m[1]; terakhir = 'rubrik'; }
+    else if (t && q && !q.esai && (m = t.match(/^([A-Ea-e])\s*[.)]\s+(.+)$/))) { q.opsi[m[1].toUpperCase()] = m[2]; terakhir = 'opsi'; }
+    else if (t && q && (dlm || opsiEl.has(el))) { const h = HURUF[Object.keys(q.opsi).length]; if (h) q.opsi[h] = t; terakhir = 'opsi'; }
+    else if (t && (m = t.match(/^(?:soal\s*)?\d{1,3}\s*[.)]\s*(.+)$/i))) baru(m[1]);
+    else if (t && el.tagName === 'LI' && !Object.keys(q && q.opsi || {}).length && !(q && q.teks && terakhir === 'teks' && !el.previousElementSibling)) baru(t);
+    else if (t && q) { if (terakhir === 'rubrik') q.rubrik += '\n' + t; else if (terakhir === 'teks') q.teks += '\n' + t; }
+    if (img && q && !q.gambar) q.gambar = img.getAttribute('src') || '';
+  });
+  tutup();
+  return soal;
+}
+function kecilkanGambar(dataUrl) {
+  return new Promise(ok => {
+    if (dataUrl.length < 1.2e6) return ok(dataUrl);
+    const im = new Image();
+    im.onload = () => { const s = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.85)); };
+    im.onerror = () => ok(dataUrl); im.src = dataUrl;
+  });
+}
+function pilihGambar(i) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    const data = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
+    toast('Mengunggah gambar…');
+    try { st.soal[i].gambar = (await api('a_gambar', { kode: st.cur.kode, nama: 'Soal ' + (i + 1), data: await kecilkanGambar(data) })).url; renderSoal(); tandaiSoal(); toast('Gambar diunggah. Klik Simpan soal'); }
+    catch (e) { toast(e.message, 1); }
+  };
+  inp.click();
 }
 function hapusSemuaSoal() {
   if (!st.soal.length) { toast('Belum ada soal untuk dihapus'); return; }
@@ -892,6 +1024,7 @@ async function demoApi(b) {
     case 'a_tambahWaktu': case 'a_pesan': return { ok:true };
     case 'a_esai': return { ok:true, soal: (demo.soal[b.kode] || []).map((q, i) => ({ id: String(i + 1), no: i + 1, teks: q.teks, tipe: q.tipe, bobot: q.tipe === 'ESAI' ? 10 : 1, rubrik: '' })).filter(q => q.tipe === 'ESAI'), sesi: [] };
     case 'a_simpanEsai': return { ok:true };
+    case 'a_gambar': return { ok:true, url: b.data };
     case 'a_nilaiAI': return { ok:false, error:'Usulan AI tidak tersedia di mode pratinjau.' };
     case 'a_henti': return { ok:true, sendiri:true };
     case 'a_hapusHasil': { demo.hasilHapus = demo.hasilHapus || {}; const hh = demo.hasilHapus[b.kode] = demo.hasilHapus[b.kode] || []; hh.push(b.semua ? '*' : b.nim); return { ok:true, hasil: b.semua ? 3 : 1, sesi: 1 }; }
