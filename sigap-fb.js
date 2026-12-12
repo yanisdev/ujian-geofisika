@@ -608,6 +608,7 @@ const DA = {
     return { jumlah: nims.length };
   },
   async a_gambar(p) { return await gas('gambar', { kode: p.kode, nama: p.nama || 'gambar', data: p.data }, 2, true, 90000); },
+  async a_laporan(p) { return await gas('laporan', { kode: p.kode, nim: String(p.nim) }, 1, true, 180000); },
   async a_nilaiAI(p) { return await gas('nilaiAI', { kode: p.kode, qid: String(p.qid), nims: p.nims || [] }, 1, true, 150000); },
 
   /* ---------- Kendali pengawas saat ujian berlangsung ---------- */

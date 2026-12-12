@@ -376,7 +376,7 @@ td input{padding:6px 9px}
     <!-- Hasil -->
     <section id="tHasil" class="hidden">
       <div class="ringkas" id="hRingkas" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
-      <div class="toolbar"><b>Rekap nilai</b><div class="sp"></div><button class="sek kecil" onclick="muatHasil()">Segarkan</button><button class="sek kecil" id="btnEkspor" onclick="eksporSheet()">Kirim ke Google Sheet</button><a id="hSheet" target="_blank" rel="noopener" class="hidden"><button class="sek kecil">Buka di Google Sheet</button></a><button class="kecil" onclick="unduhHasil()">Unduh Excel</button><button class="sek kecil" onclick="hapusHasil()" style="color:var(--bad)">Hapus semua hasil</button></div>
+      <div class="toolbar"><b>Rekap nilai</b><div class="sp"></div><button class="sek kecil" onclick="muatHasil()">Segarkan</button><button class="sek kecil" id="btnEkspor" onclick="eksporSheet()">Kirim ke Google Sheet</button><a id="hSheet" target="_blank" rel="noopener" class="hidden"><button class="sek kecil">Buka di Google Sheet</button></a><button class="kecil" onclick="unduhHasil()">Unduh Excel</button><button class="sek kecil" id="btnLapSemua" onclick="laporanSemua()">Laporan PDF yang melanggar</button><button class="sek kecil" onclick="hapusHasil()" style="color:var(--bad)">Hapus semua hasil</button></div>
       <p class="muted" style="margin:0 0 10px">Menghapus hasil juga menghapus sesi ujiannya, sehingga mahasiswa dapat mengerjakan ulang dengan NIM dan token yang sama. Catatan pelanggaran dan foto bukti tetap tersimpan.</p>
       <div class="card" style="padding:0;overflow:hidden"><div class="tblWrap" style="border:0;border-radius:0"><table id="hTabel"></table></div></div>
     </section>
@@ -438,7 +438,7 @@ td input{padding:6px 9px}
    ===================================================================== */
 // SIGAP Exam v7: data di Firebase (sigap-fb.js); dosen login dengan akun Google.
 const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search);
-const FB = DEMO ? null : import('./sigap-fb.js?v=13');
+const FB = DEMO ? null : import('./sigap-fb.js?v=14');
 let FBm = null; if (FB) FB.then(m => { FBm = m; }).catch(() => {});   // modul siap lebih awal: jendela login Google dibuka langsung saat klik
 
 const $ = id => document.getElementById(id);
@@ -1050,6 +1050,28 @@ function resetMhs(nim, nama) {
   });
 }
 
+/* --- Laporan PDF pelanggaran --- */
+async function laporanPDF(nim, diam) {
+  const el = $('lap_' + nim); if (!el) return;
+  if (DEMO) return toast('Laporan PDF tidak tersedia di mode pratinjau', 1);
+  el.innerHTML = '<span class="muted" style="font-size:12px">membuat…</span>';
+  try {
+    const r = await api('a_laporan', { kode: st.cur.kode, nim });
+    el.innerHTML = `<a href="${esc(r.url)}" target="_blank" rel="noopener"><button class="kecil">Buka PDF</button></a>`;
+    if (!diam) toast('Laporan ' + nim + ' dibuat (' + r.nLog + ' catatan, ' + r.nFoto + ' foto), tersimpan di folder Laporan');
+    return true;
+  } catch (e) { el.innerHTML = `<button class="sek kecil" onclick="laporanPDF('${esc(nim)}')">PDF</button>`; toast(e.message, 1); return false; }
+}
+async function laporanSemua() {
+  const r = hasilData; if (!r || !r.rows.length) return toast("Belum ada hasil", 1);
+  const iP = r.header.indexOf('Jumlah Pelanggaran'), nims = r.rows.filter(x => Number(x[iP]) > 0).map(x => String(x[1]));
+  if (!nims.length) return toast('Tidak ada mahasiswa dengan pelanggaran');
+  const b = $('btnLapSemua'); b.disabled = true; let ok = 0;
+  for (let i = 0; i < nims.length; i++) { b.textContent = `Membuat PDF ${i + 1}/${nims.length}…`; if (await laporanPDF(nims[i], true)) ok++; }
+  b.disabled = false; b.textContent = 'Laporan PDF yang melanggar';
+  toast(ok + ' laporan PDF dibuat di folder Sigap-Exam › ujian › Laporan');
+}
+
 /* --- Nilai esai --- */
 let esaiData = null;
 const esaiNilai = {};   // { qid: { nim: nilai } } yang diubah dosen tapi belum disimpan
@@ -1157,7 +1179,7 @@ async function muatHasil() {
     const iM = r.header.indexOf('Kemiripan esai');
     const tampil = adaEsai ? [1, 2, 7, 8, 9, 10, iE, iME, iA, iM, 6] : [1, 2, 7, 8, 9, 10, iP, 6];
     $('hTabel').innerHTML = `<thead><tr>${tampil.map(i => `<th>${esc(r.header[i])}</th>`).join('')}<th></th></tr></thead><tbody>` +
-      r.rows.map((x, k) => `<tr>${tampil.map(i => `<td>${esc(x[i])}</td>`).join('')}<td style="text-align:right"><button class="sek kecil" style="color:var(--bad)" onclick="hapusHasil(${k})" aria-label="Hapus hasil ${esc(x[1])}">Hapus</button></td></tr>`).join('') + '</tbody>';
+      r.rows.map((x, k) => `<tr>${tampil.map(i => `<td>${esc(x[i])}</td>`).join('')}<td style="text-align:right;white-space:nowrap"><span id="lap_${esc(x[1])}"><button class="sek kecil" onclick="laporanPDF('${esc(x[1])}')" title="Laporan PDF pelanggaran + foto bukti">PDF</button></span> <button class="sek kecil" style="color:var(--bad)" onclick="hapusHasil(${k})" aria-label="Hapus hasil ${esc(x[1])}">Hapus</button></td></tr>`).join('') + '</tbody>';
   } catch (e) { toast(e.message, 1); }
 }
 async function eksporSheet() {
