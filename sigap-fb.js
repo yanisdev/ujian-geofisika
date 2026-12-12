@@ -120,9 +120,16 @@ async function mhsStart(d) {
   }
   if (!s) {
     // Sesi baru: pilih soal (bank soal: sebagian saja), acak urutan & pilihan
-    let daftar = (u.daftar || []).slice();
-    if (u.acakSoal || (u.jumlahSoal > 0 && u.jumlahSoal < daftar.length)) acak(daftar);
-    if (u.jumlahSoal > 0 && u.jumlahSoal < daftar.length) daftar = daftar.slice(0, u.jumlahSoal);
+    let daftar = (u.daftar || []).map((x, i) => Object.assign({ i }, x));
+    const kom = u.komposisi || {}, nKom = (kom.mudah || 0) + (kom.sedang || 0) + (kom.sulit || 0);
+    if (nKom > 0) {   // komposisi tingkat kesulitan: tiap mahasiswa mendapat N mudah + N sedang + N sulit secara acak
+      let pilih = [];
+      ['mudah', 'sedang', 'sulit'].forEach(t => { if (kom[t] > 0) pilih = pilih.concat(acak(daftar.filter(x => x.t === t)).slice(0, kom[t])); });
+      daftar = u.acakSoal ? acak(pilih) : pilih.sort((a, b) => a.i - b.i);
+    } else {
+      if (u.acakSoal || (u.jumlahSoal > 0 && u.jumlahSoal < daftar.length)) acak(daftar);
+      if (u.jumlahSoal > 0 && u.jumlahSoal < daftar.length) daftar = daftar.slice(0, u.jumlahSoal);
+    }
     if (!daftar.length) throw errS('Soal ujian belum tersedia.');
     const urutan = daftar.map(x => ({ id: String(x.id), o: (u.acakOpsi && x.o && x.o.length) ? acak(x.o.slice()) : (x.o || []) }));
     let deadline = Date.now() + M.offset + u.durasi * 60000 - 3000;   // jam server; dibatasi lagi oleh aturan server
@@ -298,7 +305,7 @@ function uPublic(k, u) {
     bolehKembali: !!u.bolehKembali, maks: u.maks, acakSoal: !!u.acakSoal, acakOpsi: !!u.acakOpsi, ai: !!u.ai,
     tampilkanSkor: !!u.tampilkanSkor, wajibSeb: !!u.wajibSeb, masukUlang: !!u.masukUlang, buka: u.buka || null,
     tutup: u.tutup || null, snapshot: u.snapshot, lihatDetik: u.lihatDetik, peringatan: u.peringatan,
-    jumlahSoal: u.jumlahSoal || 0, batasBawah: u.batasBawah || 25, batasSamping: u.batasSamping || 25, pemilik: u.pemilik, dibuat: u.dibuat || 0, nPeserta: u.nPeserta || 0, nSoal: u.nSoal || 0 };
+    jumlahSoal: u.jumlahSoal || 0, komposisi: u.komposisi || { mudah: 0, sedang: 0, sulit: 0 }, batasBawah: u.batasBawah || 25, batasSamping: u.batasSamping || 25, pemilik: u.pemilik, dibuat: u.dibuat || 0, nPeserta: u.nPeserta || 0, nSoal: u.nSoal || 0 };
 }
 async function semuaDok(...path) { return (await getDocs(collection(db, ...path))).docs; }
 async function hapusSemua(docs) {
@@ -339,6 +346,37 @@ export function hitungNilai(soal, kunciDoc, jawaban, urutan, nilaiEsai) {
   const tot = maks + maksEsai;
   return { skor, maks, nilai: maks ? Math.round(skor / maks * 10000) / 100 : 0, esai, maksEsai, belumDinilai: belum,
     nilaiAkhir: tot ? Math.round((skor + esai) / tot * 10000) / 100 : 0, kolom };
+}
+
+/* --- Kemiripan jawaban esai antar mahasiswa (tanpa AI): tumpang-tindih frasa 3 kata --- */
+const KATA_UMUM = new Set(('yang dan di ke dari ini itu dengan untuk pada adalah karena sehingga akan dalam atau juga tidak ada oleh sebagai maka jika bahwa ' +
+  'dapat bisa lebih sangat tersebut merupakan yaitu yakni serta agar maupun hal saat telah sudah masih secara antara bila kita kami saya ia mereka ' +
+  'the of and to in is a an are be by for on with as that this it which').split(' '));
+function kataJawaban(t) { return String(t || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean); }
+/** daftar: [{ nim, nama, teks }]; abaikan: teks soal + rubrik (kata yang memang wajib muncul). Hasil: pasangan terurut dari yang paling mirip. */
+export function kemiripan(daftar, abaikan = '', ambang = 0.5) {
+  const buang = new Set(kataJawaban(abaikan));
+  const siap = daftar.map(x => {
+    const kata = kataJawaban(x.teks), isi = kata.filter(w => !KATA_UMUM.has(w) && !buang.has(w) && w.length > 1);
+    const sh = new Set(); for (let i = 0; i + 2 < kata.length; i++) { const g = kata.slice(i, i + 3); if (g.some(w => !KATA_UMUM.has(w) && !buang.has(w))) sh.add(g.join(' ')); }
+    return Object.assign({}, x, { sh, isi: new Set(isi), n: kata.length });
+  }).filter(x => x.n >= 4);
+  const hasil = [];
+  for (let i = 0; i < siap.length; i++) for (let j = i + 1; j < siap.length; j++) {
+    const a = siap[i], b = siap[j];
+    let skor = 0, cara = '';
+    if (a.sh.size >= 6 && b.sh.size >= 6) {
+      let sama = 0; const [k1, k2] = a.sh.size < b.sh.size ? [a.sh, b.sh] : [b.sh, a.sh];
+      k1.forEach(g => { if (k2.has(g)) sama++; });
+      skor = sama / Math.min(a.sh.size, b.sh.size); cara = 'frasa';
+    } else if (a.isi.size >= 3 && b.isi.size >= 3) {   // jawaban pendek: kesamaan kata isi
+      let sama = 0; a.isi.forEach(w => { if (b.isi.has(w)) sama++; });
+      skor = sama / (a.isi.size + b.isi.size - sama); cara = 'kata';
+      if (skor < 0.85) skor = 0;
+    }
+    if (skor >= ambang) hasil.push({ a: { nim: a.nim, nama: a.nama, teks: a.teks }, b: { nim: b.nim, nama: b.nama, teks: b.teks }, skor: Math.round(skor * 100), cara });
+  }
+  return hasil.sort((x, y) => y.skor - x.skor);
 }
 
 /* --- Pantau langsung: satu pendengar Firestore per ujian (hemat kuota baca) --- */
@@ -387,10 +425,12 @@ const DA = {
       getDoc(doc(db, 'ujian', k, 'paket', 'soal')), getDoc(doc(db, 'ujian', k, 'paket', 'kunci'))]);
     if (!u.exists()) throw errS('Ujian tidak ditemukan.');
     const kunci = (ku.data() || {}).kunci || {}, bobot = (ku.data() || {}).bobot || {}, rubrik = (ku.data() || {}).rubrik || {};
+    const lbl = {}; ((u.data() || {}).daftar || []).forEach(x => { lbl[x.id] = x; });
     const soal = ((so.data() || {}).soal || []).map(q => {
       const o = {}; (q.opsi || []).forEach(x => { o[x.k] = x.t; });
+      const L = lbl[q.id] || {};
       return { tipe: q.tipe, teks: q.teks, opsi: o, kunci: kunci[q.id] || '', bobot: q.tipe === 'PG' ? (bobot[q.id] || 1) : (bobot[q.id] ?? 0),
-        rubrik: rubrik[q.id] || '', waktu: q.waktu || '', gambar: q.gambar || '' };
+        rubrik: rubrik[q.id] || '', waktu: q.waktu || '', gambar: q.gambar || '', tingkat: L.t || '', topik: L.p || '' };
     });
     const peserta = pes.map(d => ({ nim: d.id, nama: d.data().nama || d.id })).sort((a, b) => a.nim.localeCompare(b.nim));
     return { ujian: uPublic(k, u.data()), peserta, soal };
@@ -411,6 +451,7 @@ const DA = {
       masukUlang: !!x.masukUlang, buka: Number(x.buka) || 0, tutup: Number(x.tutup) || 0, snapshot: angka(x.snapshot, 20, 600, 90),
       lihatDetik: angka(x.lihatDetik, 0.5, 30, 3), peringatan: Math.round(angka(x.peringatan, 1, 20, 5)),
       jumlahSoal: Math.round(angka(x.jumlahSoal, 0, 1000, 0)),
+      komposisi: { mudah: Math.round(angka((x.komposisi || {}).mudah, 0, 500, 0)), sedang: Math.round(angka((x.komposisi || {}).sedang, 0, 500, 0)), sulit: Math.round(angka((x.komposisi || {}).sulit, 0, 500, 0)) },
       batasBawah: angka(x.batasBawah, 5, 60, 25), batasSamping: angka(x.batasSamping, 8, 70, 25)
     };
     if (lama.exists()) await updateDoc(uRef(k), isi);
@@ -465,7 +506,8 @@ const DA = {
         if (String(q.rubrik || '').trim()) rubrik[id] = String(q.rubrik).trim().slice(0, 4000);
       }
       pub.push({ id, no: i + 1, tipe, teks, opsi, waktu: Number(q.waktu) || 0, gambar: String(q.gambar || '').trim() });
-      daftar.push({ id, o: opsi.map(x => x.k) });
+      const tk = ['mudah', 'sedang', 'sulit'].includes(String(q.tingkat || '').toLowerCase()) ? String(q.tingkat).toLowerCase() : '';
+      daftar.push({ id, o: opsi.map(x => x.k), t: tk, p: String(q.topik || '').trim().slice(0, 80) });
     });
     const b = writeBatch(db);
     b.set(doc(db, 'ujian', k, 'paket', 'soal'), { soal: pub });
@@ -484,7 +526,8 @@ const DA = {
       deadline: s.deadline || 0, alasan: s.alasan || '' }));
     const log = L.log.map(l => ({ id: l.id, waktu: ms(l.waktu), nim: l.nim, nama: l.nama,
       ket: (l.jenis || []).map(j => LABEL_LOG[j] || j).join(', ') + (l.detail ? ' — ' + l.detail : ''), dihitung: !!l.dihitung, foto: l.foto || '' }));
-    return { sesi, log, nPeserta: u.nPeserta || 0, nSoal: u.jumlahSoal > 0 ? Math.min(u.jumlahSoal, u.nSoal || 0) : (u.nSoal || 0) };
+    const kom = u.komposisi || {}, nKom = (kom.mudah || 0) + (kom.sedang || 0) + (kom.sulit || 0);
+    return { sesi, log, nPeserta: u.nPeserta || 0, nSoal: nKom > 0 ? Math.min(nKom, u.nSoal || 0) : u.jumlahSoal > 0 ? Math.min(u.jumlahSoal, u.nSoal || 0) : (u.nSoal || 0) };
   },
 
   async a_reset(p) {
@@ -494,6 +537,48 @@ const DA = {
     await deleteDoc(doc(db, 'ujian', k, 'sesi', nim));
     await updateDoc(uRef(k), { ['kontrol.tambah.' + nim]: deleteField(), ['kontrol.henti.' + nim]: deleteField() }).catch(() => {});
     return {};
+  },
+
+  /* ---------- Duplikat ujian ---------- */
+  async a_duplikat(p) {
+    const k = p.kode;
+    const [uS, so, ku] = await Promise.all([getDoc(uRef(k)), getDoc(doc(db, 'ujian', k, 'paket', 'soal')), getDoc(doc(db, 'ujian', k, 'paket', 'kunci'))]);
+    if (!uS.exists()) throw errS('Ujian tidak ditemukan.');
+    const u = uS.data();
+    let baru = '';
+    for (let i = 0; i < 8 && !baru; i++) {
+      const c = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+      if (!(await getDoc(uRef(c))).exists()) baru = c;
+    }
+    if (!baru) throw errS('Gagal membuat token baru. Coba lagi.');
+    const soal = ((so.data() || {}).soal || []).map(q => Object.assign({}, q));
+    // gambar soal disalin ke folder Drive ujian baru agar tidak ikut terhapus bila ujian lama dihapus
+    const ids = [...new Set(soal.map(q => (String(q.gambar || '').match(/lh3\.googleusercontent\.com\/d\/([\w-]+)/) || [])[1]).filter(Boolean))];
+    let gambarGagal = 0;
+    const isi = Object.assign({}, u, { kode: baru, judul: String(u.judul || '') + ' (salinan)', aktif: false, pemilik: D.user.username, dibuat: Date.now(), nPeserta: 0 });
+    delete isi.kontrol;
+    await setDoc(uRef(baru), isi);
+    if (ids.length) {
+      try {
+        const r = await gas('salinGambar', { dari: k, ke: baru, ids }, 2, true, 120000);
+        soal.forEach(q => { const m = String(q.gambar || '').match(/\/d\/([\w-]+)/); if (m && r.peta && r.peta[m[1]]) q.gambar = 'https://lh3.googleusercontent.com/d/' + r.peta[m[1]]; });
+        gambarGagal = ids.length - Object.keys(r.peta || {}).length;
+      } catch (e) { gambarGagal = ids.length; }
+    }
+    const b = writeBatch(db);
+    b.set(doc(db, 'ujian', baru, 'paket', 'soal'), { soal });
+    b.set(doc(db, 'ujian', baru, 'paket', 'kunci'), ku.data() || { kunci: {}, bobot: {} });
+    await b.commit();
+    let nP = 0;
+    if (p.salinPeserta) {
+      const pes = await semuaDok('ujian', k, 'peserta');
+      for (let i = 0; i < pes.length; i += 400) {
+        const bb = writeBatch(db); pes.slice(i, i + 400).forEach(d => bb.set(doc(db, 'ujian', baru, 'peserta', d.id), d.data())); await bb.commit();
+      }
+      nP = pes.length;
+      await updateDoc(uRef(baru), { nPeserta: nP });
+    }
+    return { kode: baru, nSoal: soal.length, nPeserta: nP, gambarGagal };
   },
 
   /* ---------- Penilaian esai ---------- */
@@ -558,13 +643,21 @@ const DA = {
     const soal = (so.data() || {}).soal || [], kunci = ku.data() || {};
     const daftar = ss ? ss.docs.map(d => d.data()) : [...D.live.sesi.values()];
     const header = ['Waktu Kirim', 'NIM', 'Nama', 'Perangkat', 'Mulai', 'Selesai', 'Durasi (menit)', 'Cara Selesai',
-      'Jumlah Pelanggaran', 'Skor PG', 'Maks PG', 'Nilai PG (0-100)', 'Skor Esai', 'Maks Esai', 'Nilai Akhir (0-100)', 'Esai belum dinilai']
+      'Jumlah Pelanggaran', 'Skor PG', 'Maks PG', 'Nilai PG (0-100)', 'Skor Esai', 'Maks Esai', 'Nilai Akhir (0-100)', 'Esai belum dinilai', 'Kemiripan esai']
       .concat(soal.map(q => 'S' + q.no + (q.tipe === 'PG' ? ' (kunci ' + ((kunci.kunci || {})[q.id] || '') + ')' : ' (Esai)')));
     const t = v => v ? new Date(v).toLocaleString('id-ID') : '';
+    // kemiripan esai tertinggi per mahasiswa (semua soal esai)
+    const mirip = {};
+    const selesai = daftar.filter(s => s.status === 'SELESAI');
+    soal.filter(q => q.tipe === 'ESAI').forEach(q => {
+      kemiripan(selesai.filter(s => s.jawaban && s.jawaban[q.id]).map(s => ({ nim: s.nim, nama: s.nama, teks: s.jawaban[q.id] })), q.teks + ' ' + ((kunci.rubrik || {})[q.id] || ''))
+        .forEach(p => [[p.a, p.b], [p.b, p.a]].forEach(([x, y]) => { if (!mirip[x.nim] || mirip[x.nim].skor < p.skor) mirip[x.nim] = { skor: p.skor, dg: y.nim, no: q.no }; }));
+    });
     const rows = daftar.filter(s => s.status === 'SELESAI').sort((a, b) => String(a.nim).localeCompare(String(b.nim))).map(s => {
       const r = hitungNilai(soal, kunci, s.jawaban, s.urutan, s.nilaiEsai), m = ms(s.mulai), sl = ms(s.selesai);
       return [t(sl), s.nim, s.nama, s.perangkat || '', t(m), t(sl), (m && sl) ? Math.round((sl - m) / 6000) / 10 : '',
-        s.alasan || 'Dikumpulkan', s.pelanggaran || 0, r.skor, r.maks, r.nilai, r.esai, r.maksEsai, r.nilaiAkhir, r.belumDinilai].concat(r.kolom);
+        s.alasan || 'Dikumpulkan', s.pelanggaran || 0, r.skor, r.maks, r.nilai, r.esai, r.maksEsai, r.nilaiAkhir, r.belumDinilai,
+        mirip[s.nim] ? mirip[s.nim].skor + '% dengan ' + mirip[s.nim].dg + ' (soal ' + mirip[s.nim].no + ')' : ''].concat(r.kolom);
     });
     return { header, rows, url: '' };
   },

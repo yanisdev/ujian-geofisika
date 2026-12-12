@@ -138,7 +138,7 @@ td input{padding:6px 9px}
 .opsiBaris .huruf{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--biru-50);color:var(--biru);border:1px solid var(--biru-muda);cursor:pointer}
 .opsiBaris.kunci .huruf{background:var(--ok);color:#fff;border-color:var(--ok)}
 .opsiBaris.kunci input{border-color:#a8dcc7;background:#f6fcf9}
-.soalMeta{display:grid;grid-template-columns:110px 130px minmax(0,1fr);gap:10px;margin-top:10px}
+.soalMeta{display:grid;grid-template-columns:100px 110px minmax(0,1fr) 120px minmax(0,1.3fr);gap:10px;margin-top:10px}
 .soalMeta label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:3px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
 .toolbar .sp{flex:1}
@@ -228,6 +228,8 @@ td input{padding:6px 9px}
       <div class="detAksi" id="dAksi">
         <span class="pill" id="dToken"></span>
         <button class="sek kecil" onclick="salinLink()">Salin link & token</button>
+        <button class="sek kecil" onclick="tampilQR()">Tampilkan QR</button>
+        <button class="sek kecil" onclick="bukaDuplikat(st.cur.kode)">Duplikat</button>
         <label class="sw"><input type="checkbox" id="dAktif" onchange="ubahAktif(this.checked)"><i></i><span id="dAktifTeks">Nonaktif</span></label>
       </div>
     </div>
@@ -262,6 +264,14 @@ td input{padding:6px 9px}
           <div><label class="f">Batas melihat ke bawah (derajat)</label><input id="fBawah" type="number" min="5" max="60" step="1"><small class="muted">Makin kecil makin peka. Bawaan 25°. Melihat ke atas/kamera tidak dihitung.</small></div>
           <div><label class="f">Batas melihat ke samping (derajat)</label><input id="fSamping" type="number" min="8" max="70" step="1"><small class="muted">Bawaan 25°.</small></div>
           <div><label class="f">Jumlah soal yang tampil ke tiap mahasiswa (0 = semua)</label><input id="fJumlahSoal" type="number" min="0" placeholder="0"><small class="muted">Bank soal: tiap mahasiswa mendapat soal acak berbeda sebanyak ini.</small></div>
+          <div style="grid-column:1/-1"><label class="f">Komposisi tingkat kesulitan per mahasiswa <span class="muted" style="font-weight:400">(kosongkan semua = pakai jumlah soal di atas)</span></label>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <label style="display:flex;gap:6px;align-items:center"><span class="pill ok">Mudah</span><input id="fKMudah" type="number" min="0" placeholder="0" style="width:80px"></label>
+              <label style="display:flex;gap:6px;align-items:center"><span class="pill warn">Sedang</span><input id="fKSedang" type="number" min="0" placeholder="0" style="width:80px"></label>
+              <label style="display:flex;gap:6px;align-items:center"><span class="pill bad">Sulit</span><input id="fKSulit" type="number" min="0" placeholder="0" style="width:80px"></label>
+              <span class="muted" id="fKInfo" style="font-size:12.5px"></span>
+            </div>
+            <small class="muted">Mis. 10 mudah + 15 sedang + 5 sulit: tiap mahasiswa mendapat 30 soal acak berbeda dengan bobot kesulitan yang sama. Tingkat tiap soal diatur di tab Soal.</small></div>
         </div>
         <div class="seksi">Aturan</div>
         <div class="togel">
@@ -322,6 +332,7 @@ td input{padding:6px 9px}
             <li>kunci: baris <code>Kunci: B</code> / <code>Jawaban: b</code>, pilihan yang dicetak <b>tebal</b>, diberi <code>*</code> atau <code>(benar)</code>, atau daftar <b>Kunci Jawaban</b> di akhir dokumen (<code>1. B  2. C …</code>)</li>
             <li>esai: soal tanpa pilihan, atau berada di bawah judul <b>Esai / Essay / Uraian</b>; skor dari <code>(20 poin)</code> atau <code>Skor: 15</code>; rubrik dari baris <code>Rubrik:</code></li>
             <li>gambar yang ditempel di Word ikut ke soal di atasnya</li>
+            <li>tingkat & topik (opsional, untuk komposisi kesulitan): baris <code>Tingkat: sulit</code> dan <code>Topik: Koreksi Bouguer</code>, atau tanda <code>[mudah]</code> di awal soal</li>
           </ul>
           Hasilnya selalu tampil dulu di daftar soal untuk diperiksa sebelum disimpan.
         </div>
@@ -351,12 +362,14 @@ td input{padding:6px 9px}
 
     <!-- Nilai esai -->
     <section id="tEsai" class="hidden">
-      <div class="toolbar"><b>Soal</b><select id="eSoal" onchange="tampilEsai()" style="max-width:420px"></select><div class="sp"></div>
+      <div class="toolbar"><b>Soal</b><select id="eSoal" onchange="$('eMirip').innerHTML='';tampilEsai()" style="max-width:420px"></select><div class="sp"></div>
         <label class="sw"><input type="checkbox" id="eBelum" onchange="tampilEsai()"><i></i>Hanya yang belum dinilai</label>
         <button class="sek kecil" onclick="muatEsai()">Segarkan</button>
+        <button class="sek kecil" onclick="cekMirip()">Cek kemiripan</button>
         <button class="sek kecil" id="btnAI" onclick="nilaiDenganAI()">✦ Usulan nilai AI</button>
         <button class="kecil" id="btnSimpanEsai" onclick="simpanEsai()">Simpan nilai</button></div>
       <div class="card" id="eInfo" style="margin-bottom:10px"></div>
+      <div id="eMirip"></div>
       <div id="eList"></div>
     </section>
 
@@ -398,6 +411,20 @@ td input{padding:6px 9px}
   <div class="aksiModal"><button class="sek" onclick="resetFormDosen()">Kosongkan</button><button class="sek" onclick="tutupModal('mDosenM')">Tutup</button><button onclick="simpanDosen()">Simpan dosen</button></div>
 </div></div>
 
+<div id="layarQR" class="hidden" style="position:fixed;inset:0;z-index:80;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
+  <div style="color:var(--biru);font-weight:700;letter-spacing:.06em;font-size:15px" id="qrMk"></div>
+  <div style="font-size:30px;font-weight:800;color:var(--ink)" id="qrJudul"></div>
+  <div id="qrGambar" style="width:min(56vh,80vw);aspect-ratio:1"></div>
+  <div style="font-size:18px;color:var(--muted)">Pindai QR, atau buka <b style="color:var(--ink)" id="qrLink"></b></div>
+  <div style="font-size:16px;color:var(--muted)">Token: <b style="font-size:40px;letter-spacing:.14em;color:var(--biru);vertical-align:middle" id="qrToken"></b></div>
+  <div style="display:flex;gap:8px;margin-top:6px"><button class="sek" onclick="document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(()=>{})">Layar penuh</button><button onclick="tutupQR()">Tutup</button></div>
+</div>
+<div class="overlay" id="mDuplikat"><div class="card" style="max-width:440px">
+  <h2 style="margin-bottom:6px">Duplikat ujian</h2>
+  <p class="muted" style="margin:0 0 12px" id="dupKet"></p>
+  <label class="cek" style="display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer"><input type="checkbox" id="dupPeserta"> Salin juga daftar peserta</label>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="sek" onclick="tutupModal('mDuplikat')">Batal</button><button id="dupYa" onclick="jalankanDuplikat()">Duplikat</button></div>
+</div></div>
 <div class="overlay" id="mKonfirm"><div class="card" style="max-width:420px">
   <h2 id="kJudul">Yakin?</h2><p id="kIsi" class="muted"></p>
   <div class="aksiModal"><button class="sek" onclick="tutupModal('mKonfirm')">Batal</button><button class="bahaya" id="kYa">Ya, lanjutkan</button></div>
@@ -411,7 +438,7 @@ td input{padding:6px 9px}
    ===================================================================== */
 // SIGAP Exam v7: data di Firebase (sigap-fb.js); dosen login dengan akun Google.
 const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search);
-const FB = DEMO ? null : import('./sigap-fb.js?v=12');
+const FB = DEMO ? null : import('./sigap-fb.js?v=13');
 let FBm = null; if (FB) FB.then(m => { FBm = m; }).catch(() => {});   // modul siap lebih awal: jendela login Google dibuka langsung saat klik
 
 const $ = id => document.getElementById(id);
@@ -493,7 +520,8 @@ const IKON = {
   cari: '<circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/>',
   pantau: '<circle cx="12" cy="12" r="2"/><path d="M22 12c-2.67 4.67-6 7-10 7s-7.33-2.33-10-7c2.67-4.67 6-7 10-7s7.33 2.33 10 7"/>',
   hasil: '<path d="M3 12h4v8H3zM10 8h4v12h-4zM17 4h4v16h-4z"/>',
-  tambah: '<path d="M12 5v14M5 12h14"/>'
+  tambah: '<path d="M12 5v14M5 12h14"/>',
+  salin: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'
 };
 const ik = (n, w = 16, sw = 2) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">${IKON[n]}</svg>`;
 const ubin = (n, bg, fg) => `<span class="ubin" style="background:${bg};color:${fg}">${ik(n, 20, 2)}</span>`;
@@ -523,7 +551,7 @@ function renderBaru() {
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="tag" style="color:#1d6fe0">${ik('kunci', 14)}<b style="color:var(--ink)">${esc(u.kode)}</b></span><span class="tag" style="color:#d98a06">${ik('jam', 14)}<b style="color:var(--ink)">${u.durasi} menit</b></span><span class="tag" style="color:#0f9d6b">${ik('soal', 14)}<b style="color:var(--ink)">${u.nSoal} soal</b></span><span class="tag" style="color:#7c5ce0">${ik('peserta', 14)}<b style="color:var(--ink)">${n} peserta</b></span><span style="flex:1"></span>${status}</div>
       <div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px"><span>Selesai ${sl}${sd ? ' · sedang ujian ' + sd : ''} dari ${n}</span><span>${pct}%</span></div>
         <div class="prog"><i style="width:${n ? sl / n * 100 : 0}%;background:${w[2]}"></i><i style="width:${n ? sd / n * 100 : 0}%;background:#f0b13b"></i></div></div>
-      <div class="uAksi"><button class="sek kecil ikTombol" onclick="bukaUjian('${esc(u.kode)}').then(()=>gantiTab('pantau'))">${ik('pantau', 15)}Pantau</button><button class="sek kecil ikTombol" onclick="bukaUjian('${esc(u.kode)}').then(()=>gantiTab('hasil'))">${ik('hasil', 15)}Hasil</button>
+      <div class="uAksi"><button class="sek kecil ikTombol" onclick="bukaUjian('${esc(u.kode)}').then(()=>gantiTab('pantau'))">${ik('pantau', 15)}Pantau</button><button class="sek kecil ikTombol" onclick="bukaUjian('${esc(u.kode)}').then(()=>gantiTab('hasil'))">${ik('hasil', 15)}Hasil</button><button class="sek kecil ikTombol" title="Duplikat ujian" onclick="bukaDuplikat('${esc(u.kode)}')">${ik('salin', 15)}</button>
         <span class="muted" style="flex:1;text-align:right;font-size:12px">${st.user.peran === 'superadmin' && u.pemilik !== st.user.username ? esc(u.pemilik) : ''}</span><button class="kecil" onclick="bukaUjian('${esc(u.kode)}')">Kelola →</button></div>
     </div></div>`;
   }).join('');
@@ -589,6 +617,33 @@ async function ubahAktif(v) {
   catch (e) { $('dAktif').checked = !v; toast(e.message, 1); }
 }
 function linkMhs() { return new URL('./', location.href).href.replace(/admin\.html.*$/, ''); }
+function linkQR(kode) { return (DEMO ? 'https://yanisdev.github.io/sigap/' : linkMhs()) + '?token=' + encodeURIComponent(kode); }
+async function tampilQR() {
+  try { await muatLib('lib/qrcode.js'); } catch (e) { return toast(e.message, 1); }
+  const u = st.cur, url = linkQR(u.kode), q = qrcode(0, 'M'); q.addData(url); q.make();
+  $('qrGambar').innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+  const svg = $('qrGambar').querySelector('svg'); if (svg) { svg.style.width = '100%'; svg.style.height = '100%'; }
+  $('qrMk').textContent = (u.mk || '').toUpperCase(); $('qrJudul').textContent = u.judul;
+  $('qrLink').textContent = url.replace(/^https?:\/\//, '').replace(/\?.*$/, ''); $('qrToken').textContent = u.kode;
+  $('layarQR').classList.remove('hidden');
+}
+function tutupQR() { $('layarQR').classList.add('hidden'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+let dupKode = '';
+function bukaDuplikat(kode) {
+  dupKode = kode; const u = (st.list || []).find(x => x.kode === kode) || st.cur || {};
+  $('dupKet').textContent = `Pengaturan, soal, kunci, rubrik, dan gambar "${u.judul || kode}" disalin ke ujian baru dengan token baru. Ujian baru dalam keadaan ditutup.`;
+  $('dupPeserta').checked = false; bukaModal('mDuplikat');
+}
+async function jalankanDuplikat() {
+  const b = $('dupYa'); b.disabled = true; b.textContent = 'Menyalin…';
+  try {
+    const r = await api('a_duplikat', { kode: dupKode, salinPeserta: $('dupPeserta').checked });
+    tutupModal('mDuplikat');
+    toast(`Ujian disalin: token baru ${r.kode} (${r.nSoal} soal${r.nPeserta ? ', ' + r.nPeserta + ' peserta' : ''})` + (r.gambarGagal ? ` — ${r.gambarGagal} gambar gagal disalin` : ''));
+    await bukaUjian(r.kode);
+  } catch (e) { toast(e.message, 1); }
+  b.disabled = false; b.textContent = 'Duplikat';
+}
 function salinLink() {
   const t = `${st.cur.mk} — ${st.cur.judul}\nLink ujian: ${DEMO ? 'https://yanisdev.github.io/sigap/' : linkMhs()}\nToken: ${st.cur.kode}`;
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Link & token disalin, siap dibagikan')).catch(() => toast('Token: ' + st.cur.kode));
@@ -600,6 +655,9 @@ const C = { fAcakSoal:'acakSoal', fAcakOpsi:'acakOpsi', fKembali:'bolehKembali',
 function isiFormAtur() {
   const u = st.cur;
   Object.entries(F).forEach(([id, k]) => $(id).value = u[k] ?? '');
+  const ko = u.komposisi || {}; $('fKMudah').value = ko.mudah || ''; $('fKSedang').value = ko.sedang || ''; $('fKSulit').value = ko.sulit || '';
+  const ada = { mudah: 0, sedang: 0, sulit: 0 }; (st.soal || []).forEach(q => { if (ada[q.tingkat] !== undefined) ada[q.tingkat]++; });
+  $('fKInfo').textContent = `Tersedia: ${ada.mudah} mudah, ${ada.sedang} sedang, ${ada.sulit} sulit`;
   Object.entries(C).forEach(([id, k]) => $(id).checked = !!u[k]);
   $('fBuka').value = keInput(u.buka); $('fTutup').value = keInput(u.tutup);
   $('fKode').disabled = !st.baru; $('btnAcakKode').classList.toggle('hidden', !st.baru);
@@ -617,6 +675,10 @@ async function simpanAtur() {
   Object.entries(F).forEach(([id, k]) => x[k] = $(id).value.trim());
   Object.entries(C).forEach(([id, k]) => x[k] = $(id).checked);
   x.kode = x.kode.toUpperCase(); x.buka = dariInput($('fBuka').value); x.tutup = dariInput($('fTutup').value);
+  x.komposisi = { mudah: Number($('fKMudah').value) || 0, sedang: Number($('fKSedang').value) || 0, sulit: Number($('fKSulit').value) || 0 };
+  const ada = { mudah: 0, sedang: 0, sulit: 0 }; (st.soal || []).forEach(q => { if (ada[q.tingkat] !== undefined) ada[q.tingkat]++; });
+  const kurang = Object.keys(ada).filter(t => x.komposisi[t] > ada[t]);
+  if (!st.baru && kurang.length) return toast('Soal ' + kurang.map(t => t + ' hanya ada ' + ada[t]).join(', ') + '. Kurangi komposisi atau tambah soal.', 1);
   try {
     const r = await api('a_saveUjian', { baru: st.baru, ujian: x });
     const wasBaru = st.baru; st.baru = false; st.cur = r.ujian;
@@ -669,10 +731,18 @@ async function simpanPeserta() {
 
 /* --- Soal --- */
 const HURUF = ['A','B','C','D','E'];
+function ringkasSoal() {
+  const nPG = st.soal.filter(q => q.tipe === 'PG').length, t = { mudah: 0, sedang: 0, sulit: 0 };
+  st.soal.forEach(q => { if (t[q.tingkat] !== undefined) t[q.tingkat]++; });
+  const tanpa = st.soal.length - t.mudah - t.sedang - t.sulit;
+  $('sRingkas').textContent = `${st.soal.length} soal · ${nPG} PG · ${st.soal.length - nPG} esai · ${t.mudah} mudah, ${t.sedang} sedang, ${t.sulit} sulit` + (tanpa && tanpa < st.soal.length ? ` · ${tanpa} belum bertingkat` : '');
+  const topik = [...new Set(st.soal.map(q => (q.topik || '').trim()).filter(Boolean))];
+  let dl = $('daftarTopik'); if (!dl) { dl = document.createElement('datalist'); dl.id = 'daftarTopik'; document.body.appendChild(dl); }
+  dl.innerHTML = topik.map(x => `<option value="${esc(x)}">`).join('');
+}
 function renderSoal() {
   $('nSoal').textContent = st.soal.length;
-  const nPG = st.soal.filter(q => q.tipe === 'PG').length;
-  $('sRingkas').textContent = `${st.soal.length} soal · ${nPG} pilihan ganda · ${st.soal.length - nPG} esai`;
+  ringkasSoal();
   if (!st.soal.length) { $('sList').innerHTML = `<div class="card kosong">Belum ada soal. Tambahkan soal pilihan ganda atau esai, atau impor dari Excel.</div>`; return; }
   $('sList').innerHTML = st.soal.map((q, i) => `
     <div class="card soalCard">
@@ -692,6 +762,8 @@ function renderSoal() {
       ${q.tipe === 'ESAI' ? `<label class="f" style="margin-top:8px">Kunci / rubrik penilaian <span class="muted" style="font-weight:400">(tidak terlihat mahasiswa; dipakai dosen & usulan AI)</span></label><textarea rows="2" placeholder="Mis. Poin utama: (1) densitas batuan sedimen lebih kecil … (2) … Skor penuh bila menyebut keduanya." oninput="ubahSoal(${i},'rubrik',this.value)">${esc(q.rubrik || '')}</textarea>` : ''}
       <div class="soalMeta">
         <div><label>Bobot${q.tipe === 'ESAI' ? ' (skor maks)' : ''}</label><input type="number" min="0" value="${q.bobot ?? (q.tipe === 'PG' ? 1 : 10)}" oninput="ubahSoal(${i},'bobot',this.value)"></div>
+        <div><label>Tingkat</label><select onchange="ubahSoal(${i},'tingkat',this.value);ringkasSoal()"><option value="" ${!q.tingkat ? 'selected' : ''}>–</option><option value="mudah" ${q.tingkat === 'mudah' ? 'selected' : ''}>Mudah</option><option value="sedang" ${q.tingkat === 'sedang' ? 'selected' : ''}>Sedang</option><option value="sulit" ${q.tingkat === 'sulit' ? 'selected' : ''}>Sulit</option></select></div>
+        <div><label>Topik</label><input placeholder="mis. Koreksi Bouguer" value="${esc(q.topik || '')}" oninput="ubahSoal(${i},'topik',this.value)" list="daftarTopik"></div>
         <div><label>Waktu khusus (detik)</label><input type="number" min="0" placeholder="ikut umum" value="${q.waktu || ''}" oninput="ubahSoal(${i},'waktu',this.value)"></div>
         <div><label>Gambar (opsional)</label><div style="display:flex;gap:6px"><input placeholder="https://…" value="${esc(q.gambar || '')}" oninput="ubahSoal(${i},'gambar',this.value)"><button class="sek kecil" title="Unggah gambar" onclick="pilihGambar(${i})">Unggah</button></div></div>
       </div>
@@ -701,7 +773,7 @@ function renderSoal() {
 function tandaiSoal() { $('belumSoal').classList.remove('hidden'); }
 function ubahSoal(i, k, v) { st.soal[i][k] = v; tandaiSoal(); }
 function ubahOpsi(i, k, v) { st.soal[i].opsi = st.soal[i].opsi || {}; st.soal[i].opsi[k] = v; tandaiSoal(); }
-function tambahSoal(tipe) { st.soal.push({ tipe, teks:'', opsi:{}, kunci:'', bobot: tipe === 'PG' ? 1 : 10, rubrik:'', waktu:'', gambar:'' }); renderSoal(); tandaiSoal(); setTimeout(() => { const t = document.querySelectorAll('#sList textarea'); t[t.length - 1].focus(); }, 50); }
+function tambahSoal(tipe) { const ak = st.soal[st.soal.length - 1] || {}; st.soal.push({ tipe, teks:'', opsi:{}, kunci:'', bobot: tipe === 'PG' ? 1 : 10, rubrik:'', waktu:'', gambar:'', tingkat: ak.tingkat || '', topik: ak.topik || '' }); renderSoal(); tandaiSoal(); setTimeout(() => { const t = document.querySelectorAll('#sList textarea'); t[t.length - 1].focus(); }, 50); }
 function geserSoal(i, d) { const j = i + d; [st.soal[i], st.soal[j]] = [st.soal[j], st.soal[i]]; renderSoal(); tandaiSoal(); }
 function duplikatSoal(i) { st.soal.splice(i + 1, 0, JSON.parse(JSON.stringify(st.soal[i]))); renderSoal(); tandaiSoal(); }
 function hapusSoal(i) { konfirmasi('Hapus soal ' + (i + 1) + '?', 'Soal ini akan dihapus dari daftar (belum tersimpan sampai Anda klik Simpan soal).', () => { st.soal.splice(i, 1); renderSoal(); tandaiSoal(); }); }
@@ -738,10 +810,10 @@ function statusImpor(t) { $('imporStatus').textContent = t; }
 async function unduhTemplate() {
   await muatLib('lib/xlsx.full.min.js');
   const ws = XLSX.utils.aoa_to_sheet([
-    ['No', 'Tipe (PG/ESAI)', 'Pertanyaan', 'A', 'B', 'C', 'D', 'E', 'Kunci', 'Bobot', 'Rubrik (esai)', 'Gambar (URL, opsional)'],
-    [1, 'PG', 'Satuan percepatan gravitasi dalam survei gravitasi adalah…', 'Tesla', 'mGal', 'Ohm-meter', 'Hertz', '', 'B', 1, '', ''],
-    [2, 'ESAI', 'Jelaskan mengapa anomali Bouguer di daerah pegunungan umumnya negatif.', '', '', '', '', '', '', 10, 'Isostasi; akar kerak berdensitas rendah; efek koreksi Bouguer', '']]);
-  ws['!cols'] = [{ wch: 4 }, { wch: 12 }, { wch: 60 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 7 }, { wch: 7 }, { wch: 40 }, { wch: 30 }];
+    ['No', 'Tipe (PG/ESAI)', 'Pertanyaan', 'A', 'B', 'C', 'D', 'E', 'Kunci', 'Bobot', 'Tingkat (mudah/sedang/sulit)', 'Topik', 'Rubrik (esai)', 'Gambar (URL, opsional)'],
+    [1, 'PG', 'Satuan percepatan gravitasi dalam survei gravitasi adalah…', 'Tesla', 'mGal', 'Ohm-meter', 'Hertz', '', 'B', 1, 'mudah', 'Dasar gravitasi', '', ''],
+    [2, 'ESAI', 'Jelaskan mengapa anomali Bouguer di daerah pegunungan umumnya negatif.', '', '', '', '', '', '', 10, 'sulit', 'Isostasi', 'Isostasi; akar kerak berdensitas rendah; efek koreksi Bouguer', '']]);
+  ws['!cols'] = [{ wch: 4 }, { wch: 12 }, { wch: 60 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 7 }, { wch: 7 }, { wch: 14 }, { wch: 20 }, { wch: 40 }, { wch: 30 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Soal'); XLSX.writeFile(wb, 'Template soal SIGAP.xlsx');
 }
 async function imporFile(f) {
@@ -775,15 +847,16 @@ async function bacaExcel(buf) {
   let hi = rows.findIndex(r => r.some(c => /^(pertanyaan|soal)$/i.test(c)));
   const H = hi >= 0 ? rows[hi].map(c => c.toLowerCase()) : null;
   const kol = nama => H ? H.findIndex(c => nama.test(c)) : -1;
-  const ix = H ? { tipe: kol(/^tipe/), teks: kol(/^(pertanyaan|soal)$/), kunci: kol(/^kunci/), bobot: kol(/^bobot/), rubrik: kol(/^rubrik/), gambar: kol(/^gambar/), waktu: kol(/^waktu/),
+  const ix = H ? { tipe: kol(/^tipe/), teks: kol(/^(pertanyaan|soal)$/), kunci: kol(/^kunci/), bobot: kol(/^bobot/), rubrik: kol(/^rubrik/), gambar: kol(/^gambar/), waktu: kol(/^waktu/), tingkat: kol(/^(tingkat|level|kesulitan)/), topik: kol(/^(topik|materi|bab)/),
     opsi: HURUF.map(h => H.findIndex(c => c === h.toLowerCase() || c === 'pilihan ' + h.toLowerCase() || c === 'opsi ' + h.toLowerCase())) }
-    : { tipe: -1, teks: 0, kunci: 6, bobot: 7, rubrik: -1, gambar: -1, waktu: -1, opsi: [1, 2, 3, 4, 5] };
+    : { tipe: -1, teks: 0, kunci: 6, bobot: 7, rubrik: -1, gambar: -1, waktu: -1, tingkat: -1, topik: -1, opsi: [1, 2, 3, 4, 5] };
   const v = (r, i) => i >= 0 ? (r[i] || '') : '';
   return rows.slice(hi + 1).filter(r => v(r, ix.teks)).map(r => {
     const opsi = {}; HURUF.forEach((h, j) => { if (v(r, ix.opsi[j])) opsi[h] = v(r, ix.opsi[j]); });
     const esai = /esai|essay|uraian/i.test(v(r, ix.tipe)) || Object.keys(opsi).length < 2;
     return { tipe: esai ? 'ESAI' : 'PG', teks: v(r, ix.teks), opsi: esai ? {} : opsi, kunci: esai ? '' : v(r, ix.kunci).toUpperCase().slice(0, 1),
-      bobot: Number(String(v(r, ix.bobot)).replace(',', '.')) || (esai ? 10 : 1), rubrik: esai ? v(r, ix.rubrik) : '', waktu: v(r, ix.waktu), gambar: v(r, ix.gambar) };
+      bobot: Number(String(v(r, ix.bobot)).replace(',', '.')) || (esai ? 10 : 1), rubrik: esai ? v(r, ix.rubrik) : '', waktu: v(r, ix.waktu), gambar: v(r, ix.gambar),
+      tingkat: tingkatDari(v(r, ix.tingkat)), topik: v(r, ix.topik) };
   });
 }
 async function bacaWord(buf) {
@@ -806,6 +879,7 @@ async function bacaWord(buf) {
   });
   return uraiSoal(baris);
 }
+function tingkatDari(v) { v = String(v || '').toLowerCase(); return /mudah|easy|c[12]/.test(v) ? 'mudah' : /sedang|medium|c[34]/.test(v) ? 'sedang' : /sulit|sukar|hard|c[56]/.test(v) ? 'sulit' : ''; }
 /* Pembaca soal "bebas format": mengenali nomor soal, pilihan a–e (berbagai gaya), kunci, bobot, rubrik, judul bagian, dan daftar kunci di akhir. */
 function uraiSoal(baris) {
   const soal = []; let q = null, mode = '', terakhir = '', kunciAkhir = null, urut = 0;
@@ -840,7 +914,8 @@ function uraiSoal(baris) {
   const baru = (t, no) => {
     tutup(); urut++;
     const es = /^\s*[\[\(]?(esai|essay|uraian)[\]\)]?\s*[:.)-]?\s*/i;
-    q = { no: no || urut, tipe: 'PG', teks: '', opsi: {}, kunci: '', bobot: 0, rubrik: '', waktu: '', gambar: '', esai: mode === 'esai' || es.test(t), tebal: {} };
+    q = { no: no || urut, tipe: 'PG', teks: '', opsi: {}, kunci: '', bobot: 0, rubrik: '', waktu: '', gambar: '', tingkat: '', topik: '', esai: mode === 'esai' || es.test(t), tebal: {} };
+    const lv = /\s*[\[\(](mudah|sedang|sulit|sukar)[\]\)]\s*/i, mt = t.match(lv); if (mt) { q.tingkat = tingkatDari(mt[1]); t = t.replace(lv, ' ').trim(); }
     isiTeks(t.replace(es, ''));
   };
   const tambahOpsi = (o, tebal) => {
@@ -862,6 +937,8 @@ function uraiSoal(baris) {
     if (q && (m = t.match(reK))) { q.kunci = m[1].toUpperCase(); terakhir = ''; }
     else if (q && (m = t.match(reR))) { q.rubrik = m[1]; terakhir = 'rubrik'; }
     else if (q && (m = t.match(reBobot))) { q.bobot = Number(m[1].replace(',', '.')) || 0; terakhir = ''; }
+    else if (q && (m = t.match(/^\s*(?:topik|materi|pokok\s*bahasan|bab)\s*[:=]\s*(.+)$/i))) { q.topik = m[1].trim(); terakhir = ''; }
+    else if (q && (m = t.match(/^\s*(?:tingkat(?:\s*kesulitan)?|level|kesulitan)\s*[:=]\s*(mudah|sedang|sulit|sukar|easy|medium|hard|C[1-6])\b/i))) { q.tingkat = tingkatDari(m[1]); terakhir = ''; }
     else if (q && !q.esai && (m = t.match(reO)) && m[1].toUpperCase() === HURUF[Object.keys(q.opsi).length]) tambahOpsi(m[2], b.tebal);
     else if (q && !q.esai && b.opsiLi) tambahOpsi(t, b.tebal);
     else if ((m = t.match(reQ))) baru(m[2], Number(m[1]));
@@ -986,6 +1063,26 @@ async function muatEsai() {
     tampilEsai();
   } catch (e) { toast(e.message, 1); }
 }
+async function cekMirip() {
+  const q = esaiCur(); if (!q) return;
+  if (DEMO) return toast('Cek kemiripan tidak tersedia di mode pratinjau', 1);
+  const m = await FB, kd = esaiData.sesi.filter(s => s.status === 'SELESAI' && s.jawaban[q.id]);
+  const pas = m.kemiripan(kd.map(s => ({ nim: s.nim, nama: s.nama, teks: s.jawaban[q.id] })), q.teks + ' ' + (q.rubrik || ''));
+  const tandai = (t, lain) => {   // sorot frasa 3 kata yang juga ada di jawaban pasangan
+    const kata = String(t).split(/(\s+)/), norm = w => w.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
+    const L = String(lain).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean).join(' ');
+    const idx = kata.map((w, i) => i).filter(i => norm(kata[i])), sorot = new Set();
+    for (let k = 0; k + 2 < idx.length; k++) { const g = [idx[k], idx[k + 1], idx[k + 2]]; if ((' ' + L + ' ').includes(' ' + g.map(i => norm(kata[i])).join(' ') + ' ')) g.forEach(i => sorot.add(i)); }
+    return kata.map((w, i) => sorot.has(i) ? '<mark style="background:#fde68a;border-radius:3px">' + esc(w) + '</mark>' : esc(w)).join('');
+  };
+  $('eMirip').innerHTML = `<div class="card" style="margin-bottom:10px;border-color:${pas.length ? '#f5c16c' : 'var(--line)'}">
+    <div style="display:flex;align-items:center;gap:8px"><b>Kemiripan jawaban soal ${q.no}</b><span class="muted">${kd.length} jawaban · ${kd.length * (kd.length - 1) / 2} pasangan dibandingkan</span><div class="sp" style="flex:1"></div><button class="sek kecil" onclick="$('eMirip').innerHTML=''">Tutup</button></div>
+    ${pas.length ? pas.slice(0, 50).map(p => `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="pill ${p.skor >= 80 ? 'bad' : 'warn'}">${p.skor}% mirip</span><b>${esc(p.a.nama)}</b> <span class="muted">${esc(p.a.nim)}</span> ↔ <b>${esc(p.b.nama)}</b> <span class="muted">${esc(p.b.nim)}</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13.5px;line-height:1.55"><div style="background:var(--biru-50);border-radius:8px;padding:8px 10px;white-space:pre-wrap">${tandai(p.a.teks, p.b.teks)}</div><div style="background:var(--biru-50);border-radius:8px;padding:8px 10px;white-space:pre-wrap">${tandai(p.b.teks, p.a.teks)}</div></div></div>`).join('')
+      : '<div class="muted" style="margin-top:8px">Tidak ada pasangan jawaban yang terlalu mirip (ambang 50% frasa sama; kata dari soal dan rubrik tidak dihitung).</div>'}
+  </div>`;
+}
 function esaiCur() { return esaiData && esaiData.soal.find(q => q.id === $('eSoal').value); }
 function nilaiTampil(s, qid) { const u = (esaiNilai[qid] || {})[s.nim]; return u !== undefined ? u : (s.nilaiEsai[qid] ?? ''); }
 function tampilEsai() {
@@ -1057,7 +1154,8 @@ async function muatHasil() {
     const belum = adaEsai ? r.rows.filter(x => Number(x[iB]) > 0).length : 0;
     $('hRingkas').innerHTML = [['Mengumpulkan', r.rows.length], [adaEsai ? 'Rata-rata nilai akhir' + (belum ? ' (' + belum + ' esai belum dinilai)' : '') : 'Rata-rata nilai PG', rata], ['Tertinggi', nilai.length ? Math.max(...nilai) : '–'], ['Terendah', nilai.length ? Math.min(...nilai) : '–']]
       .map(([a, b]) => `<div class="card"><b>${b}</b><span>${a}</span></div>`).join('');
-    const tampil = adaEsai ? [1, 2, 7, 8, 9, 10, iE, iME, iA, 6] : [1, 2, 7, 8, 9, 10, iP, 6];
+    const iM = r.header.indexOf('Kemiripan esai');
+    const tampil = adaEsai ? [1, 2, 7, 8, 9, 10, iE, iME, iA, iM, 6] : [1, 2, 7, 8, 9, 10, iP, 6];
     $('hTabel').innerHTML = `<thead><tr>${tampil.map(i => `<th>${esc(r.header[i])}</th>`).join('')}<th></th></tr></thead><tbody>` +
       r.rows.map((x, k) => `<tr>${tampil.map(i => `<td>${esc(x[i])}</td>`).join('')}<td style="text-align:right"><button class="sek kecil" style="color:var(--bad)" onclick="hapusHasil(${k})" aria-label="Hapus hasil ${esc(x[1])}">Hapus</button></td></tr>`).join('') + '</tbody>';
   } catch (e) { toast(e.message, 1); }
@@ -1167,6 +1265,7 @@ async function demoApi(b) {
     case 'a_tambahWaktu': case 'a_pesan': return { ok:true };
     case 'a_esai': return { ok:true, soal: (demo.soal[b.kode] || []).map((q, i) => ({ id: String(i + 1), no: i + 1, teks: q.teks, tipe: q.tipe, bobot: q.tipe === 'ESAI' ? 10 : 1, rubrik: '' })).filter(q => q.tipe === 'ESAI'), sesi: [] };
     case 'a_simpanEsai': return { ok:true };
+    case 'a_duplikat': { const u = U(b.kode); const kode = 'DUP' + Math.floor(Math.random() * 900 + 100); demo.ujian.push(Object.assign({}, u, { kode, judul: u.judul + ' (salinan)', aktif:false })); demo.soal[kode] = JSON.parse(JSON.stringify(demo.soal[b.kode] || [])); demo.peserta[kode] = b.salinPeserta ? JSON.parse(JSON.stringify(demo.peserta[b.kode] || [])) : []; return { ok:true, kode, nSoal: demo.soal[kode].length, nPeserta: demo.peserta[kode].length, gambarGagal:0 }; }
     case 'a_gambar': return { ok:true, url: b.data };
     case 'a_nilaiAI': return { ok:false, error:'Usulan AI tidak tersedia di mode pratinjau.' };
     case 'a_henti': return { ok:true, sendiri:true };

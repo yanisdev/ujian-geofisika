@@ -487,7 +487,7 @@ textarea:focus{outline:none;border-color:var(--biru);box-shadow:0 0 0 3px rgba(2
    SIGAP Exam v7 — data ujian disimpan di Firebase (sigap-fb.js)
    ===================================================================== */
 const DEMO = location.protocol === 'file:' || /[?&]demo/.test(location.search);
-const FB = DEMO ? null : import('./sigap-fb.js?v=12');
+const FB = DEMO ? null : import('./sigap-fb.js?v=13');
 
 /* ============================ DASAR ============================ */
 const $ = id => document.getElementById(id);
@@ -1678,6 +1678,10 @@ if (DEMO) document.body.insertAdjacentHTML('afterbegin', '<div style="position:f
   if (!FS_OK) t += ' · tanpa layar penuh';
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) t += ' ⚠ Browser ini tidak mendukung kamera. Gunakan Chrome versi terbaru.';
   $('infoPerangkat').textContent = t;
+})();
+(function () {   // token dari link / QR code: ?token=KODE
+  const tk = new URLSearchParams(location.search).get('token');
+  if (tk && /^[A-Za-z0-9-]{3,20}$/.test(tk)) { $('inToken').value = tk.toUpperCase(); cekSiap(); setTimeout(() => $('inNim').focus(), 300); }
 })();
 </script>
 </body>
