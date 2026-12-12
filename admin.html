@@ -81,7 +81,10 @@ body.baru .uCard:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(22
 .sapa .tgl{font-size:12.5px;opacity:.8}.sapa h1{font-size:22px;font-weight:800;margin:2px 0}.sapa .ket{font-size:13px;opacity:.85}
 .sapa button{background:#fff;color:var(--biru-tua);border-color:#fff;position:relative;z-index:1}.sapa button:hover:not(:disabled){background:#eaf2ff}
 .ringkas4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.ringkas4 .card{padding:12px 14px}.ringkas4 span{font-size:12px;color:var(--muted);font-weight:600}.ringkas4 b{display:block;font-size:22px;font-weight:800;margin-top:2px}
+.ringkas4 .card{padding:12px 14px}.ringkas4 span{font-size:12px;color:var(--muted);font-weight:600}.ringkas4 b{display:block;font-size:22px;font-weight:800;margin-top:0;line-height:1.15}
+.ringkasI{display:flex;align-items:center;gap:12px}.ubin{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ikTombol{display:inline-flex;align-items:center;gap:5px}.tag b{font-weight:600}
+.saring .cariBox{position:relative;flex:1;min-width:180px;max-width:340px;display:flex}.saring .cariBox svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted)}.saring .cariBox input{padding-left:34px;max-width:none}
 .saring{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.saring input{flex:1;min-width:180px;max-width:340px}
 .chip{padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:600;background:#fff;border:1px solid var(--line);color:var(--ink);cursor:pointer}.chip.aktif{background:var(--biru);border-color:var(--biru);color:#fff}
 .uStrip{height:4px}.uIsi{padding:16px 18px;display:flex;flex-direction:column;gap:11px}
@@ -209,9 +212,9 @@ td input{padding:6px 9px}
   <div id="vDaftar" class="wrap">
     <div class="judulHal" id="judulLama"><h1>Ujian saya</h1><span class="muted" id="jmlUjian"></span><div class="sp"></div><button onclick="ujianBaru()">+ Buat ujian</button></div>
     <div id="atasBaru" class="hidden">
-      <div class="sapa"><div style="flex:1;position:relative;z-index:1"><div class="tgl" id="sTgl"></div><h1 id="sSapa">Selamat datang</h1><div class="ket" id="sKet"></div></div><button onclick="ujianBaru()">+ Buat ujian</button></div>
+      <div class="sapa"><div style="flex:1;position:relative;z-index:1"><div class="tgl" id="sTgl"></div><h1 id="sSapa">Selamat datang</h1><div class="ket" id="sKet"></div></div><button onclick="ujianBaru()" class="ikTombol"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Buat ujian</button></div>
       <div class="ringkas4" id="sRingkas4"></div>
-      <div class="saring"><input id="sCari" placeholder="Cari mata kuliah, judul, atau token" oninput="renderDaftar()"><span class="chip aktif" data-f="semua" onclick="saring(this)">Semua</span><span class="chip" data-f="buka" onclick="saring(this)">Dibuka</span><span class="chip" data-f="tutup" onclick="saring(this)">Ditutup</span></div>
+      <div class="saring"><div class="cariBox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></svg><input id="sCari" placeholder="Cari mata kuliah, judul, atau token" oninput="renderDaftar()"></div><span class="chip aktif" data-f="semua" onclick="saring(this)">Semua</span><span class="chip" data-f="buka" onclick="saring(this)">Dibuka</span><span class="chip" data-f="tutup" onclick="saring(this)">Ditutup</span></div>
     </div>
     <div id="gridUjian" class="grid3"></div>
   </div>
@@ -478,6 +481,22 @@ async function keDaftar() {
 const DESAIN_BARU = DEMO || /[?&]desain/.test(location.search);
 if (DESAIN_BARU) document.body.classList.add('baru');
 let filterUjian = 'semua';
+/* Ikon garis modern (gaya Tabler, tanpa pustaka luar) */
+const IKON = {
+  ujian: '<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6M9 17h4"/>',
+  buka: '<path d="M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 11V7a4 4 0 0 1 8 0"/><circle cx="12" cy="16" r="1"/>',
+  sedang: '<path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/>',
+  peserta: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/>',
+  kunci: '<circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4M18 5l2 2M15 8l2 2"/>',
+  jam: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+  soal: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M5 6v.01M5 12v.01M5 18v.01"/>',
+  cari: '<circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/>',
+  pantau: '<circle cx="12" cy="12" r="2"/><path d="M22 12c-2.67 4.67-6 7-10 7s-7.33-2.33-10-7c2.67-4.67 6-7 10-7s7.33 2.33 10 7"/>',
+  hasil: '<path d="M3 12h4v8H3zM10 8h4v12h-4zM17 4h4v16h-4z"/>',
+  tambah: '<path d="M12 5v14M5 12h14"/>'
+};
+const ik = (n, w = 16, sw = 2) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">${IKON[n]}</svg>`;
+const ubin = (n, bg, fg) => `<span class="ubin" style="background:${bg};color:${fg}">${ik(n, 20, 2)}</span>`;
 function saring(el) { filterUjian = el.dataset.f; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('aktif', c === el)); renderDaftar(); }
 const WARNA_UJIAN = [['#e1f5ee', '#0f6e56', '#1d9e75'], ['#e6f1fb', '#185fa5', '#378add'], ['#eeedfe', '#3c3489', '#7f77dd'], ['#faece7', '#993c1d', '#d85a30'], ['#fbeaf0', '#993556', '#d4537e']];
 function renderBaru() {
@@ -487,8 +506,8 @@ function renderBaru() {
   $('sSapa').textContent = (jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 19 ? 'Selamat sore' : 'Selamat malam') + ', ' + nm;
   const L = st.list, sedang = L.reduce((a, u) => a + (u.sedang || 0), 0), buka = L.filter(u => u.aktif).length;
   $('sKet').textContent = sedang ? sedang + ' mahasiswa sedang mengerjakan ujian saat ini' : buka ? buka + ' ujian sedang dibuka untuk mahasiswa' : 'Belum ada ujian yang dibuka';
-  $('sRingkas4').innerHTML = [['📋 Ujian', L.length], ['🟢 Dibuka', buka], ['✍️ Sedang ujian', sedang], ['👥 Peserta', L.reduce((a, u) => a + (u.nPeserta || 0), 0)]]
-    .map(([a, b]) => `<div class="card"><span>${a}</span><b>${b}</b></div>`).join('');
+  $('sRingkas4').innerHTML = [['ujian', 'Ujian', L.length, '#e8f1fd', '#1d6fe0'], ['buka', 'Dibuka', buka, '#e1f5ee', '#0f9d6b'], ['sedang', 'Sedang ujian', sedang, '#fff1dc', '#d98a06'], ['peserta', 'Peserta', L.reduce((a, u) => a + (u.nPeserta || 0), 0), '#efeafe', '#7c5ce0']]
+    .map(([i, a, b, bg, fg]) => `<div class="card ringkasI">${ubin(i, bg, fg)}<div><span>${a}</span><b>${b}</b></div></div>`).join('');
   const cari = ($('sCari').value || '').toLowerCase();
   const tampil = L.filter(u => (filterUjian === 'semua' || (filterUjian === 'buka') === !!u.aktif) && (!cari || (u.mk + ' ' + u.judul + ' ' + u.kode).toLowerCase().includes(cari)));
   if (!tampil.length) { $('gridUjian').innerHTML = `<div class="card kosong" style="grid-column:1/-1">${L.length ? 'Tidak ada ujian yang cocok.' : 'Belum ada ujian. Klik <b>+ Buat ujian</b> untuk memulai.'}</div>`; return; }
@@ -501,10 +520,10 @@ function renderBaru() {
       <div style="display:flex;gap:12px;align-items:center"><div class="uAv" style="background:${w[0]};color:${w[1]}">${esc(ini)}</div>
         <div style="flex:1;min-width:0"><div class="mk" style="font-size:11.5px;font-weight:700;color:${w[1]};text-transform:uppercase;letter-spacing:.04em">${esc(u.mk)}</div><h3 style="font-size:16.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.judul)}</h3></div>
         <label class="sw" title="Buka/tutup ujian"><input type="checkbox" ${u.aktif ? 'checked' : ''} onchange="aktifDariKartu('${esc(u.kode)}', this)"><i></i></label></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="tag">🔑 ${esc(u.kode)}</span><span class="tag">⏱ ${u.durasi} menit</span><span class="tag">📝 ${u.nSoal} soal</span><span class="tag">👥 ${n} peserta</span><span style="flex:1"></span>${status}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="tag" style="color:#1d6fe0">${ik('kunci', 14)}<b style="color:var(--ink)">${esc(u.kode)}</b></span><span class="tag" style="color:#d98a06">${ik('jam', 14)}<b style="color:var(--ink)">${u.durasi} menit</b></span><span class="tag" style="color:#0f9d6b">${ik('soal', 14)}<b style="color:var(--ink)">${u.nSoal} soal</b></span><span class="tag" style="color:#7c5ce0">${ik('peserta', 14)}<b style="color:var(--ink)">${n} peserta</b></span><span style="flex:1"></span>${status}</div>
       <div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px"><span>Selesai ${sl}${sd ? ' · sedang ujian ' + sd : ''} dari ${n}</span><span>${pct}%</span></div>
         <div class="prog"><i style="width:${n ? sl / n * 100 : 0}%;background:${w[2]}"></i><i style="width:${n ? sd / n * 100 : 0}%;background:#f0b13b"></i></div></div>
-      <div class="uAksi"><button class="sek kecil" onclick="bukaUjian('${esc(u.kode)}').then(()=>gantiTab('pantau'))">Pantau</button><button class="sek kecil" onclick="bukaUjian('${esc(u.kode)}').then(()=>gantiTab('hasil'))">Hasil</button>
+      <div class="uAksi"><button class="sek kecil ikTombol" onclick="bukaUjian('${esc(u.kode)}').then(()=>gantiTab('pantau'))">${ik('pantau', 15)}Pantau</button><button class="sek kecil ikTombol" onclick="bukaUjian('${esc(u.kode)}').then(()=>gantiTab('hasil'))">${ik('hasil', 15)}Hasil</button>
         <span class="muted" style="flex:1;text-align:right;font-size:12px">${st.user.peran === 'superadmin' && u.pemilik !== st.user.username ? esc(u.pemilik) : ''}</span><button class="kecil" onclick="bukaUjian('${esc(u.kode)}')">Kelola →</button></div>
     </div></div>`;
   }).join('');
