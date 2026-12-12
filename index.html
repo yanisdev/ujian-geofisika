@@ -777,7 +777,7 @@ self.onmessage = async (e) => {
     } catch (err) { self.postMessage({ type: 'sidik', v: null, tag: d.tag }); }
   }
 };`;
-const ID = { w: null, siap: false, sibuk: false, ref: [], refCv: null, gagal: 0, terakhirLapor: 0, sim: null, ambang: 0.42, jadwal: null };
+const ID = { w: null, siap: false, sibuk: false, ref: [], refCv: null, gagal: 0, terakhirLapor: 0, sim: null, ambang: 0.70, jadwal: null };
 const idCv = document.createElement('canvas'); idCv.width = idCv.height = 224;
 function muatID() {
   if (ID.w || !S.ai) return;
@@ -812,10 +812,9 @@ function potongWajah() {
   x.setTransform(1, 0, 0, 1, 0, 0);
   return x.getImageData(0, 0, 224, 224);
 }
-function miripID(a, b) {   // rumus kemiripan bawaan model (0..1; di atas ±0,5 = orang yang sama)
-  let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; }
-  const jarak = Math.sqrt(Math.round(100 * 25 * s) / 100);
-  return Math.max(0, Math.min(1, (1 - jarak / 100 - 0.2) / 0.6));
+function miripID(a, b) {   // kemiripan kosinus (1 = identik); tidak terpengaruh terang/gelap keseluruhan
+  let d = 0, na = 0, nb = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+  return na && nb ? d / Math.sqrt(na * nb) : 0;
 }
 function mintaSidik(tag) {
   if (!ID.siap || ID.sibuk || !S.aktif || !wajahLayak()) return false;
@@ -829,7 +828,7 @@ function terimaSidik(v, tag) {
     ID.ref.push(v);
     if (ID.ref.length >= 3) {   // ambang pribadi dari kemiripan antar-foto awal (lebih longgar untuk wajah yang variasinya besar)
       const ps = []; for (let i = 0; i < ID.ref.length; i++) for (let j = i + 1; j < ID.ref.length; j++) ps.push(miripID(ID.ref[i], ID.ref[j]));
-      ID.ambang = Math.max(0.30, Math.min(0.45, Math.min(...ps) - 0.20));
+      ID.ambang = Math.max(0.60, Math.min(0.85, Math.min(...ps) - 0.15));
     }
     return;
   }
@@ -837,7 +836,7 @@ function terimaSidik(v, tag) {
   ID.sim = sim;
   if (sim >= ID.ambang) {
     ID.gagal = 0;
-    if (sim >= ID.ambang + 0.15 && ID.ref.length < 8) ID.ref.push(v);   // pembanding ikut menyesuaikan cahaya/posisi
+    if (sim >= ID.ambang + 0.10 && ID.ref.length < 8) ID.ref.push(v);   // pembanding ikut menyesuaikan cahaya/posisi
     return;
   }
   ID.gagal++;
@@ -859,7 +858,7 @@ function mulaiCekWajah() {   // dipanggil setelah kalibrasi: 3 sidik awal, lalu 
     if (!S.aktif) return clearInterval(ID.jadwal);
     if (!ID.siap) return;
     if (ID.ref.length < 3) { mintaSidik('ref'); return; }
-    if (++tunda >= 10) { if (mintaSidik('cek')) tunda = 0; }   // tick 3 dtk × 10 = ±30 dtk
+    if (++tunda >= (DEBUG ? 1 : 10)) { if (mintaSidik('cek')) tunda = 0; }   // tick 3 dtk × 10 = ±30 dtk
   }, 3000);
 }
 
